@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "license_policy": "STRICT_PROPRIETARY_CLEAN_WEIGHTS_ONLY",
+  "forbidden_weight_licenses": ["GPL-2.0", "GPL-3.0", "AGPL-3.0", "CC-BY-NC-4.0"],
+  "models": [
+    {
+      "id": "AuraBleedSidechain-RT",
+      "engine": "RTNeural-Highway-SIMD",
+      "target_params": 84000,
+      "status": "planned-phase-3"
+    },
+    {
+      "id": "AuraPitchVerifier-RT",
+      "engine": "RTNeural-Highway-SIMD",
+      "target_params": 92000,
+      "status": "planned-phase-3"
+    },
+    {
+      "id": "AuraPitchCRF-Offline",
+      "engine": "ONNXRuntime-FP16",
+      "target_params": 3400000,
+      "status": "planned-phase-5"
+    },
+    {
+      "id": "AuraStemClean-Offline",
+      "engine": "ONNXRuntime-FP16",
+      "target_params": 11500000,
+      "status": "planned-phase-5"
+    }
+  ]
+}

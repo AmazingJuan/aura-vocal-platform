@@ -1,0 +1,66 @@
+name: AURA C++20 Multi-Platform CI & Real-Time Safety
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux Clang C++20 (Release)
+            os: ubuntu-24.04
+            cc: clang
+            cxx: clang++
+            preset: release
+          - name: Linux Clang C++20 (ASan + UBSan)
+            os: ubuntu-24.04
+            cc: clang
+            cxx: clang++
+            preset: asan
+          - name: Linux Clang C++20 (TSan Concurrency)
+            os: ubuntu-24.04
+            cc: clang
+            cxx: clang++
+            preset: tsan
+          - name: macOS Universal ARM64 (Release)
+            os: macos-14
+            cc: clang
+            cxx: clang++
+            preset: release
+          - name: Windows MSVC 2022 x64 (Release)
+            os: windows-2022
+            cc: cl
+            cxx: cl
+            preset: release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (${{ matrix.preset }})
+        shell: bash
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cmake --preset ${{ matrix.preset }}
+          else
+            CC=${{ matrix.cc }} CXX=${{ matrix.cxx }} cmake --preset ${{ matrix.preset }}
+          fi
+
+      - name: Build targets
+        run: cmake --build build/${{ matrix.preset }} --config Release --parallel
+
+      - name: Run CTest Verification Suite
+        run: ctest --test-dir build/${{ matrix.preset }} -C Release --output-on-failure

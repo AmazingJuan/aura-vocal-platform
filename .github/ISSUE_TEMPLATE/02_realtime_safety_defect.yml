@@ -1,0 +1,31 @@
+name: "Real-Time Safety / Audio Artifact Defect"
+description: "Report an audio dropout, P99.99 spike, denormal stall, phase artifact, or null-test regression"
+title: "[BUG-RT] "
+labels: ["gate:rt-safety", "priority:P0-critical"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Defect Class
+      options:
+        - "Real-Time Violation (Allocation, Lock, Syscall, P99.99 Dropout)"
+        - "Pitch Tracking Error (Octave Jump, M0 Vocal Fry Drop, Bleed Misfire)"
+        - "Audio Resynthesis Artifact (Buzz, Phasiness, Sibilant Lisp, Click/Seam)"
+        - "Zero-Shift Null Test Regression"
+        - "Numerical Fault (Denormal CPU Spike, NaN/Inf)"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Sample Rate, Buffer Size & OS/CPU
+      placeholder: "e.g., 96 kHz, 32-sample buffer, macOS 15 Apple M2 / Windows 11 Ryzen 5600X ASIO"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Deterministic Reproduction Steps / AVBC-v1 Scenario ID
+      placeholder: "Specify AVBC-v1 scenario (S01..S11), RetuneParameters, and exact timestamp."
+    validations:
+      required: true

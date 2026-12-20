@@ -1,0 +1,18 @@
+name: "DAW / ARA2 / Plugin Format Compatibility"
+description: "Track VST3, AU, CLAP, AAX, Standalone, or ARA2 host-specific integration behavior"
+title: "[HOST] "
+labels: ["area:ara2-host"]
+body:
+  - type: input
+    id: daw_format
+    attributes:
+      label: DAW Host, Version & Plugin Format
+      placeholder: "e.g., Logic Pro 11.1 (AU-ARA2), Pro Tools 2025 (AAX-ARA2), Reaper 7 (CLAP/VST3)"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Lifecycle / State Serialization / PDC Behavior
+    validations:
+      required: true

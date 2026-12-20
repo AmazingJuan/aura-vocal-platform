@@ -1,0 +1,67 @@
+# Build directories
+build/
+out/
+cmake-build-*/
+.cache/
+compile_commands.json
+
+# Compiled binaries & plugin bundles
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.vst3/
+*.component/
+*.clap
+*.aaxplugin/
+*.app/
+*.pdb
+*.dSYM/
+
+# Package managers & fetched dependencies
+_deps/
+vcpkg_installed/
+CPM_modules/
+
+# Python / ML research & datasets
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+!models/manifest.json
+
+# Audio corpora & temporary benchmark renders (never commit raw studio stems)
+corpus/
+*.wav
+*.flac
+*.aiff
+*.mp3
+*.ogg
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Secrets & local licensing keys
+*.aurakey
+*.pem
+*.key
+.env
+.env.*
