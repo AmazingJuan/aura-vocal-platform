@@ -2,6 +2,10 @@
 # usage: validate_plugins.sh <dist directory>: runs the plugin validators that exist for this
 # platform (docs/05 section 1). Downloads are pinned by SHA-256.
 set -euo pipefail
+# One virtual display for every validator
+if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ]; then
+  exec xvfb-run -a "$0" "$@"
+fi
 dist=$(cd "$1" && pwd)
 work=$(mktemp -d)
 cd "$work"
@@ -22,8 +26,8 @@ Linux)
   fetch $pluginval_url/pluginval_Linux.zip c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352 pluginval.zip
   fetch $clap_url-ubuntu-22.04.zip 49edadcfb407ea0dd946ce418300e853fbd2660fa4b0d00e4f19ff8eef24ad90 clap.zip
   unzip -q pluginval.zip && unzip -q clap.zip && tar -xzf clap-validator-*.tar.gz
-  pluginval=(xvfb-run -a ./pluginval)
-  clap_validator=(xvfb-run -a "$(find . -type f -name clap-validator)")
+  pluginval=(./pluginval)
+  clap_validator=("$(find . -type f -name clap-validator)")
   ;;
 Darwin)
   fetch $pluginval_url/pluginval_macOS.zip 3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f pluginval.zip
@@ -38,11 +42,24 @@ Darwin)
   ;;
 esac
 
-for plugin in "AURA Live.vst3" "AURA ARA Skeleton.vst3"; do
-  echo "::group::pluginval: $plugin"
-  "${pluginval[@]}" --strictness-level 10 --validate "$dist/$plugin"
-  echo "::endgroup::"
+# Side by side; each log is printed whole afterwards
+plugins=("AURA Live.vst3" "AURA ARA Skeleton.vst3")
+pids=()
+for index in "${!plugins[@]}"; do
+  "${pluginval[@]}" --strictness-level 10 --validate "$dist/${plugins[$index]}" \
+    >"pluginval-$index.log" 2>&1 &
+  pids+=($!)
 done
+failed=0
+for index in "${!plugins[@]}"; do
+  status=0
+  wait "${pids[$index]}" || status=$?
+  echo "::group::pluginval: ${plugins[$index]} (exit code $status)"
+  cat "pluginval-$index.log"
+  echo "::endgroup::"
+  [ "$status" = 0 ] || failed=1
+done
+[ "$failed" = 0 ] || exit 1
 
 if [ -n "${clap_validator+x}" ]; then
   echo "::group::clap-validator"
