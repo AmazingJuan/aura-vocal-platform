@@ -13,6 +13,7 @@ struct PitchEstimate {
     double period_samples = 0.0; // At the 16 kHz analysis rate; 0 when unvoiced
     double f0_hz = 0.0;          // 0 when unvoiced
     double confidence = 0.0;     // NSDF peak height, 0..1
+    double delay_samples = 0.0;  // Age of the instant that the estimate describes
 };
 
 // Normalised square difference pitch detector on the 16 kHz sidechain. The correlation window is
@@ -38,7 +39,7 @@ class NsdfPitchDetector {
     [[nodiscard]] std::size_t first_strong_peak() const noexcept AURA_RT_SAFE;
     [[nodiscard]] double interpolate_peak(std::size_t lag) const noexcept AURA_RT_SAFE;
     [[nodiscard]] double peak_height(std::size_t lag) const noexcept AURA_RT_SAFE;
-    [[nodiscard]] double refine_over_periods(double period) const noexcept AURA_RT_SAFE;
+    [[nodiscard]] PitchEstimate refine_over_periods(double period) const noexcept AURA_RT_SAFE;
 
     NewestFirstHistory<float> history_;
     std::span<double> correlation_; // Running sum of x[n] * x[n - lag] over the window

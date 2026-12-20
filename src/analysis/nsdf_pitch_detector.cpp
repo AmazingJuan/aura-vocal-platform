@@ -161,7 +161,8 @@ double NsdfPitchDetector::interpolate_peak(std::size_t lag) const noexcept AURA_
 }
 
 // The peak at k periods locates the period k times more precisely than the first peak does.
-double NsdfPitchDetector::refine_over_periods(double period) const noexcept AURA_RT_SAFE {
+PitchEstimate NsdfPitchDetector::refine_over_periods(double period) const noexcept AURA_RT_SAFE {
+    double longest_lag = period;
     for (std::size_t k = 2; k <= kMaxPeriods; ++k) {
         const double expected = static_cast<double>(k) * period;
         if (expected + 3.0 > static_cast<double>(window_)) {
@@ -172,9 +173,13 @@ double NsdfPitchDetector::refine_over_periods(double period) const noexcept AURA
         for (std::size_t lag = centre - 1; lag <= centre + 2; ++lag) {
             best = nsdf_[lag] > nsdf_[best] ? lag : best;
         }
-        period = interpolate_peak(best) / static_cast<double>(k);
+        longest_lag = interpolate_peak(best);
+        period = longest_lag / static_cast<double>(k);
     }
-    return period;
+    // The comparison spans the window and its copy one lag earlier; it describes their middle.
+    return {.period_samples = period,
+            .f0_hz = kRateHz / period,
+            .delay_samples = 0.5 * (static_cast<double>(window_ - 1) + longest_lag)};
 }
 
 PitchEstimate NsdfPitchDetector::estimate() noexcept AURA_RT_SAFE {
@@ -191,8 +196,9 @@ PitchEstimate NsdfPitchDetector::estimate() noexcept AURA_RT_SAFE {
     if (confidence < kVoicingThreshold) {
         return {.confidence = confidence};
     }
-    const double period = refine_over_periods(interpolate_peak(lag));
-    return {.period_samples = period, .f0_hz = kRateHz / period, .confidence = confidence};
+    PitchEstimate estimate = refine_over_periods(interpolate_peak(lag));
+    estimate.confidence = confidence;
+    return estimate;
 }
 
 } // namespace aura::analysis

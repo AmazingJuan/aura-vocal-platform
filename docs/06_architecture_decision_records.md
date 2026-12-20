@@ -63,3 +63,19 @@ These Architecture Decision Records lock the foundational strategic and technica
   - An epoch can be confirmed up to $7\text{ ms}$ after the closure at the lowest pitches, which exceeds the audio latency. Pitch marks there must be predicted from earlier epochs.
   - Aspiration noise on a pressed /u/ above about $1.1\text{ kHz}$ can cause octave errors.
   - All figures come from synthetic voices; recorded EGG takes do not exist yet.
+
+## ADR-009: Fry Detection on the Glottal Residual and Delay-Compensated Vibrato
+- **Status**: **LOCKED**
+- **Decision** (replaces the detection rules of `docs/03` §1.2.B, extends §1.2.C):
+  1. **Fry**: the period-doubling index is measured on the AR(10) residual, not on consecutive detected epochs. In fry the NSDF reports two glottal cycles as one period; a residual pulse in the middle half of that period, at least $0.7$ times as strong as the main one, marks the doubling. The pitch is then corrected to the modal $2 F_0$.
+  2. **Vibrato**: the Kalman filter output is extrapolated by the known age of the pitch measurement.
+  3. **Note changes**: a cumulative sum test on the innovations assigns them to the carrier, and the measurement noise is estimated online.
+- **Rationale** (LF testbench):
+  - Once the NSDF locks to the doubled period, usually only one closure per doubled cycle is detected, so an index over consecutive epochs sees no alternation.
+  - The NSDF describes pitch $10\text{--}25\text{ ms}$ in the past. Uncompensated, a $5.5\text{ Hz}$ vibrato arrives $21^\circ\text{--}50^\circ$ late; compensated, at most $3.4^\circ$.
+  - Without the note test, a $200\text{ cent}$ step appeared as a false vibrato of up to $119\text{ cents}$ and the carrier needed $0.3\text{ s}$ to settle.
+- **Limits**:
+  - Doubling is only considered below $110\text{ Hz}$ of doubled rate. Fry whose doubled rate lies below the profile's pitch floor is reported as unvoiced.
+  - Strong aspiration on a breathy /u/ near $45\text{ Hz}$ can be mistaken for fry.
+  - Slides of about $60\text{ ms}$ still leak up to $27\text{ cents}$ into the vibrato.
+  - The spectral centroid rule of §1.2.B is not used. `S04` and `S09` recordings do not exist yet; all figures are synthetic.
