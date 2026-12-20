@@ -81,7 +81,7 @@ These Architecture Decision Records lock the foundational strategic and technica
   - The spectral centroid rule of §1.2.B is not used. `S04` and `S09` recordings do not exist yet; all figures are synthetic.
 
 ## ADR-010: Minimum-Phase Sidechain Mask and Advisory Neural Prior
-- **Status**: **PROPOSED**
+- **Status**: **LOCKED**
 - **Decision** (details `docs/04` §3.2 M1–M2):
   1. `AuraBleedSidechain-RT` returns 32 band gains per $2\text{ ms}$ hop. They act on the **next** hop as a 64-tap **minimum-phase** filter, sample by sample, so the sidechain gains no block delay. Pitch and epoch detection both read the filtered signal. The output audio never passes through it.
   2. `AuraPitchVerifier-RT` hears the **unfiltered** sidechain, as in training. One polling worker ($2\text{ ms}$ period) serves all instances, because waking a thread from the audio thread takes a system call.

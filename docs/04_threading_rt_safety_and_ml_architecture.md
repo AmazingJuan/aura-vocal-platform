@@ -92,7 +92,7 @@ Every function reachable from `RealTimeVocalEngine::process()` or `ARAPlaybackRe
 - **Purpose**: Eliminates octave/fifth errors and voiced/unvoiced chatter in noisy or raspy singing without adding latency to the audio buffer.
 - **Architecture**: Hybrid SwiftF0/PESTO-inspired pruned-band Log-Spectrogram + CQT-Toeplitz 2D Depthwise-Separable CNN (`46 Hz – 2100 Hz`, 360 pitch bins @ 20-cent spacing + 4 phonation class heads: `Silence`, `Unvoiced`, `Modal`, `VocalFryM0`).
 - **Footprint**: `92,000` parameters (`~368 KB` FP32).
-- **Execution**: Runs every $8\text{ ms}$ on the `RT Neural Verifier Worker` (`~55 µs` inference), posting `(f0_prior_hz, voicing_prob, octave_probs)` via `SeqLock` to guide the causal NSDF lag selection. The prior only chooses between measured peaks (`ADR-010`).
+- **Execution**: Runs every $8\text{ ms}$ on the `RT Neural Verifier Worker` (`~139 µs` inference), posting `(f0_prior_hz, voicing_prob, octave_probs)` via `SeqLock` to guide the causal NSDF lag selection. The prior only chooses between measured peaks (`ADR-010`).
 
 #### Model M3: `AuraPitchCRF-Offline` (ARA2 Bidirectional Pitch & Note Segmenter)
 - **Purpose**: Studio-grade offline pitch curve and automatic phoneme/note-blob boundary segmentation.
