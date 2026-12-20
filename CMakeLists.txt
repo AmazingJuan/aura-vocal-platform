@@ -27,7 +27,8 @@ include(cmake/AuraDependencies.cmake)
 # Warnings for every first-party target, tests included
 add_library(aura_warnings INTERFACE)
 if(MSVC)
-  target_compile_options(aura_warnings INTERFACE /W4 /WX /permissive-)
+  # C4324 reports the padding that alignas(64) adds on purpose to prevent false sharing
+  target_compile_options(aura_warnings INTERFACE /W4 /WX /permissive- /wd4324)
   target_compile_definitions(aura_warnings INTERFACE NOMINMAX)
 else()
   target_compile_options(
@@ -60,6 +61,7 @@ add_library(
   STATIC
   src/core/output_circuit_breaker.cpp
   src/core/preallocated_arena.cpp
+  src/core/reclamation_worker.cpp
   src/core/version.cpp
 )
 target_include_directories(
@@ -68,7 +70,8 @@ target_include_directories(
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-target_link_libraries(aura_core PRIVATE aura_compiler_flags)
+find_package(Threads REQUIRED)
+target_link_libraries(aura_core PUBLIC Threads::Threads PRIVATE aura_compiler_flags)
 
 # Tests (Tier 1 & Tier 2 verification entry point)
 if(AURA_BUILD_TESTS)
