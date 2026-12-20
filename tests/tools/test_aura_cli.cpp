@@ -8,7 +8,6 @@
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
-#include <initializer_list>
 #include <iterator>
 #include <random>
 #include <string>
@@ -86,9 +85,8 @@ TEST_F(WavFile, DamagedFilesAreHarmless) {
     EXPECT_NE(aura::cli::read_wav(path_.string() + ".missing", audio), "");
 }
 
-std::string parse(std::initializer_list<std::string_view> arguments, Options& options) {
-    const std::vector<std::string_view> list(arguments);
-    return aura::cli::parse_options(list, options);
+std::string parse(const std::vector<std::string_view>& arguments, Options& options) {
+    return aura::cli::parse_options(arguments, options);
 }
 
 TEST(CliOptions, ReadsEverySetting) {
@@ -117,16 +115,17 @@ TEST(CliOptions, ReadsEverySetting) {
 }
 
 TEST(CliOptions, ReportsMistakes) {
-    for (const auto& arguments : std::initializer_list<std::initializer_list<std::string_view>>{
-             {},
-             {"in.wav"},
-             {"a", "b", "c"},
-             {"a", "b", "--key"},
-             {"a", "b", "--key", "H"},
-             {"a", "b", "--retune-ms", "401"},
-             {"a", "b", "--retune-ms", "nan"},
-             {"a", "b", "--retune-ms", "5x"},
-             {"a", "b", "--nonsense", "1"}}) {
+    // Vectors own their elements; the arrays behind nested initializer lists may already be gone
+    for (const auto& arguments :
+         std::vector<std::vector<std::string_view>>{{},
+                                                    {"in.wav"},
+                                                    {"a", "b", "c"},
+                                                    {"a", "b", "--key"},
+                                                    {"a", "b", "--key", "H"},
+                                                    {"a", "b", "--retune-ms", "401"},
+                                                    {"a", "b", "--retune-ms", "nan"},
+                                                    {"a", "b", "--retune-ms", "5x"},
+                                                    {"a", "b", "--nonsense", "1"}}) {
         Options options;
         EXPECT_NE(parse(arguments, options), "");
     }
