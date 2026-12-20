@@ -1,6 +1,7 @@
 #include "aura/analysis/nsdf_pitch_detector.hpp"
 
 #include "aura/core/sidechain_decimator.hpp"
+#include "aura/core/simd_kernels.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -37,24 +38,27 @@ std::size_t max_lag(LatencyProfile profile) noexcept {
     return static_cast<std::size_t>(std::ceil(kFloorMargin * kRateHz / min_f0_hz(profile)));
 }
 
-std::size_t history_size(std::size_t window) noexcept {
-    return 2 * window + kExtraLags + 1; // Window, longest delay and one outgoing sample
+// Window, longest delay and the outgoing samples of one correlation update.
+std::size_t history_size(std::size_t window, std::size_t max_pending) noexcept {
+    return 2 * window + kExtraLags + max_pending;
 }
 
 } // namespace
 
 std::size_t NsdfPitchDetector::required_arena_bytes(LatencyProfile profile) noexcept {
     const std::size_t window = max_lag(profile);
-    return NewestFirstHistory<float>::required_arena_bytes(history_size(window)) +
+    return NewestFirstHistory<float>::required_arena_bytes(history_size(window, kMaxPending)) +
            2 * core::PreallocatedArena::span_bytes<double>(window + kExtraLags);
 }
 
 bool NsdfPitchDetector::prepare(LatencyProfile profile, core::PreallocatedArena& arena) noexcept {
     window_ = max_lag(profile);
-    const bool has_history = history_.prepare(history_size(window_), arena);
+    const bool has_history = history_.prepare(history_size(window_, kMaxPending), arena);
     correlation_ = arena.allocate_span<double>(window_ + kExtraLags);
     nsdf_ = arena.allocate_span<double>(window_ + kExtraLags);
     refresh_lag_ = 0;
+    pending_ = 0;
+    core::initialize_simd_dispatch();
 
     // Hann-windowed sinc, one row per fractional lag in (-1, 1).
     for (std::size_t row = 0; row < interpolator_.size(); ++row) {
@@ -74,28 +78,27 @@ void NsdfPitchDetector::reset() noexcept AURA_RT_SAFE {
     history_.reset();
     std::fill_n(correlation_.data(), correlation_.size(), 0.0);
     refresh_lag_ = 0;
+    pending_ = 0;
 }
 
 void NsdfPitchDetector::push(float sample) noexcept AURA_RT_SAFE {
     history_.push(sample);
-    const float* const x = history_.data();
-    const double entering = static_cast<double>(x[0]);
-    const double leaving = static_cast<double>(x[window_]);
-    for (std::size_t lag = 0; lag < correlation_.size(); ++lag) {
-        correlation_[lag] += entering * static_cast<double>(x[lag]) -
-                             leaving * static_cast<double>(x[window_ + lag]);
+    if (++pending_ == kMaxPending) {
+        apply_pending_samples();
     }
+}
+
+// Several samples at once: each correlation is then loaded and stored only once per update.
+void NsdfPitchDetector::apply_pending_samples() noexcept AURA_RT_SAFE {
+    core::slide_autocorrelation(correlation_, history_.data(), window_, pending_);
+    pending_ = 0;
 }
 
 // Recomputes a few lags exactly per call, so rounding errors left by loud passages die out.
 void NsdfPitchDetector::refresh_correlations() noexcept AURA_RT_SAFE {
     const float* const x = history_.data();
     for (std::size_t i = 0; i < kLagsPerRefresh; ++i) {
-        double sum = 0.0;
-        for (std::size_t n = 0; n < window_; ++n) {
-            sum += static_cast<double>(x[n]) * static_cast<double>(x[n + refresh_lag_]);
-        }
-        correlation_[refresh_lag_] = sum;
+        correlation_[refresh_lag_] = core::dot_product_f64(x, x + refresh_lag_, window_);
         refresh_lag_ = (refresh_lag_ + 1) % correlation_.size();
     }
 }
@@ -105,15 +108,31 @@ void NsdfPitchDetector::compute_nsdf() noexcept AURA_RT_SAFE {
     const auto square = [x](std::size_t n) {
         return static_cast<double>(x[n]) * static_cast<double>(x[n]);
     };
-    double energy = 0.0;
-    for (std::size_t n = 0; n < window_; ++n) {
-        energy += square(n);
-    }
-    const double undelayed_energy = energy;
+    const double undelayed_energy = core::dot_product_f64(x, x, window_);
     const double floor = kSilencePower * static_cast<double>(window_);
+    double energy = undelayed_energy;
+    // nsdf_ first receives the energies of the delayed windows. Four lags share one step of the
+    // recursion, because a chain of one addition per lag would stall the processor.
+    const auto change = [&](std::size_t lag) { return square(window_ + lag) - square(lag); };
+    std::size_t next = 0;
+    for (; next + 4 <= nsdf_.size(); next += 4) {
+        const double first = change(next);
+        const double second = first + change(next + 1);
+        const double third = change(next + 2);
+        nsdf_[next] = energy;
+        nsdf_[next + 1] = energy + first;
+        nsdf_[next + 2] = energy + second;
+        nsdf_[next + 3] = energy + (second + third);
+        energy += second + (third + change(next + 3));
+    }
+    for (; next < nsdf_.size(); ++next) {
+        nsdf_[next] = energy;
+        energy += change(next);
+    }
+    // Kept apart from the recursion above so that the compiler can vectorise the divisions.
     for (std::size_t lag = 0; lag < nsdf_.size(); ++lag) {
-        nsdf_[lag] = 2.0 * correlation_[lag] / (std::max(undelayed_energy + energy, 0.0) + floor);
-        energy += square(window_ + lag) - square(lag);
+        nsdf_[lag] =
+            2.0 * correlation_[lag] / (std::max(undelayed_energy + nsdf_[lag], 0.0) + floor);
     }
 }
 
@@ -223,6 +242,7 @@ PitchEstimate NsdfPitchDetector::estimate(const PitchHint& hint) noexcept AURA_R
     if (nsdf_.empty()) {
         return {};
     }
+    apply_pending_samples();
     refresh_correlations();
     compute_nsdf();
     const auto [lag, voicing_height] = select_peak(hint);
