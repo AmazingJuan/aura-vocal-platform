@@ -24,14 +24,16 @@ Standard YIN/NSDF requires $2 T_0$ of causal samples ($25\text{ ms}$ at $80\text
 3. **Subsample Parabolic + Instantaneous Phase Lock**:
    Peak lag $\hat{\tau}$ of the NSDF is refined via 3-point parabolic interpolation, then phase-locked to the inter-epoch interval $\Delta t_m = t_m - t_{m-1}$, achieving `< 2.5 cent` tracking accuracy on sustained vowels.
 
-#### B. Vocal Fry (`M0`) & Subharmonic Bifurcation Detector
+#### B. Vocal Fry (`M0`) & Subharmonic Bifurcation Detector (`ADR-009`)
 For consecutive glottal epochs $\{t_{m-3}, t_{m-2}, t_{m-1}, t_m\}$ with peak excitation amplitudes $\{a_{m-3}, a_{m-2}, a_{m-1}, a_m\}$, we compute the **Period-Doubling Index (PDI)**:
 $$\text{PDI}_m = \frac{|(t_m - t_{m-1}) - (t_{m-1} - t_{m-2})|}{t_m - t_{m-2}} + \lambda_a \frac{|a_m - a_{m-1}|}{a_m + a_{m-1}}$$
-When $\text{PDI}_m > \theta_{\text{fry}}$ or $F_0 < 62\text{ Hz}$ while upper spectral centroid $> 900\text{ Hz}$:
+The two intervals and amplitudes are read from the AR(10) residual within one NSDF period, because the NSDF reports both cycles as one period in fry. When the second pulse is at least $0.7$ times as strong as the first:
 - Phonation state transitions to `PhonationState::VocalFryM0`.
 - Instead of chasing the $-12\text{ st}$ subharmonic period, the target pitch quantizer locks to the modal $2 F_0$ harmonic continuation (or holds `ratio = 1.0` in Natural Mode), completely eliminating octave-drop glitches on intimate pop/R&B vocal onsets.
 
 #### C. Coupled Extended Kalman Filter (EKF) Carrier-Vibrato Decomposer
+The output is extrapolated by the age of the pitch measurement, and note changes are assigned to the carrier by a cumulative sum test (`ADR-009`).
+
 At each $0.5\text{ ms}$ hop, measured pitch in cents $z_k = 1200 \log_2(\hat{F}_{0,k} / 440)$ updates a 5-state EKF:
 $$\mathbf{x}_k = \begin{bmatrix} c_k & \dot{c}_k & v_k & v_{\perp,k} & \omega_{v,k} \end{bmatrix}^\top$$
 where $c_k$ is the **Note Carrier Center** (cents), $\dot{c}_k$ is intentional portamento velocity (cents/s), $(v_k, v_{\perp,k})$ is the quadrature vibrato oscillator state, and $\omega_{v,k} \in [2\pi \cdot 4.0, 2\pi \cdot 8.2]\text{ rad/s}$ is the adaptive vibrato angular frequency:

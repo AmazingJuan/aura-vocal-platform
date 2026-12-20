@@ -8,6 +8,8 @@ namespace {
 
 constexpr double kRateHz = core::SidechainDecimator::kOutputRateHz;
 constexpr double kGroupDelaySec = 1.0e-3 * core::SidechainDecimator::kGroupDelayMs;
+constexpr double kHopSec = static_cast<double>(PitchEpochTracker::kHopSamples) / kRateHz;
+constexpr int kMaxGapHops = 40;   // A pause beyond 20 ms starts a new note
 constexpr float kMaxInput = 8.0F; // +18 dBFS
 
 // One bad host sample must not poison the recursive filters.
@@ -34,8 +36,8 @@ bool PitchEpochTracker::prepare(const core::StreamSpec& spec, LatencyProfile pro
     sanitized_ = arena.allocate_span<float>(kChunkFrames);
     sidechain_ = arena.allocate_span<float>(kChunkFrames);
     is_ready_ = has_pitch && has_epochs && !arena.exhausted();
-    frame_ = {};
-    samples_seen_ = 0;
+    vibrato_filter_.prepare(kHopSec);
+    clear_state();
     return is_ready_;
 }
 
@@ -46,8 +48,16 @@ void PitchEpochTracker::reset() noexcept AURA_RT_SAFE {
     decimator_.reset();
     pitch_detector_.reset();
     epoch_detector_.reset();
+    vibrato_filter_.reset();
+    clear_state();
+}
+
+void PitchEpochTracker::clear_state() noexcept AURA_RT_SAFE {
+    classifier_.reset();
     frame_ = {};
     samples_seen_ = 0;
+    hop_energy_ = 0.0;
+    unvoiced_hops_ = 0;
 }
 
 std::size_t PitchEpochTracker::decimate(std::span<const float> input) noexcept AURA_RT_SAFE {
@@ -64,13 +74,31 @@ bool PitchEpochTracker::advance(float sample) noexcept AURA_RT_SAFE {
         frame_.epoch_time_sec = epoch->time_samples / kRateHz - kGroupDelaySec;
         frame_.epoch_amplitude = epoch->amplitude;
     }
-    const auto index = static_cast<double>(samples_seen_++);
+    hop_energy_ += static_cast<double>(sample) * static_cast<double>(sample);
+    ++samples_seen_;
     if (static_cast<std::size_t>(samples_seen_) % kHopSamples != 0) {
         return false;
     }
-    frame_.time_sec = index / kRateHz;
-    frame_.pitch = pitch_detector_.estimate();
+    complete_hop();
     return true;
+}
+
+void PitchEpochTracker::complete_hop() noexcept AURA_RT_SAFE {
+    frame_.time_sec = static_cast<double>(samples_seen_ - 1) / kRateHz;
+    frame_.pitch = pitch_detector_.estimate();
+    frame_.phonation = classifier_.classify(hop_energy_ / static_cast<double>(kHopSamples),
+                                            epoch_detector_.residual(), frame_.pitch);
+    hop_energy_ = 0.0;
+    if (frame_.pitch.f0_hz <= 0.0) {
+        if (++unvoiced_hops_ > kMaxGapHops) {
+            vibrato_filter_.reset();
+        }
+        return;
+    }
+    unvoiced_hops_ = 0;
+    frame_.vibrato = vibrato_filter_.update(1200.0 * std::log2(frame_.pitch.f0_hz / 440.0),
+                                            frame_.pitch.confidence,
+                                            frame_.pitch.delay_samples / kRateHz + kGroupDelaySec);
 }
 
 } // namespace aura::analysis

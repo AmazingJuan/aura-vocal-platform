@@ -33,6 +33,9 @@ class ZffEpochDetector {
     [[nodiscard]] std::optional<GlottalEpoch> process(float sample,
                                                       double period_samples) noexcept AURA_RT_SAFE;
 
+    // AR(10) prediction residual, newest first; holds PhonationClassifier::required_history().
+    [[nodiscard]] const double* residual() const noexcept AURA_RT_SAFE { return residual_.data(); }
+
   private:
     struct Resonator {
         double y1 = 0.0;
