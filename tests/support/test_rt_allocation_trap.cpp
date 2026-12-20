@@ -56,12 +56,15 @@ TEST(RtAllocationTrap, IgnoresOtherThreads) {
 
 TEST(RtAllocationTrapDeathTest, AbortsOnAllocation) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
+    // Chosen here because GoogleTest's regex engine on Windows has no alternation.
+    const char* const expected_message =
+        aura::test::trap_counts_allocations() ? "RT allocation trap" : "RealtimeSanitizer";
     EXPECT_DEATH(
         {
             const ScopedRtAllocationTrap trap;
             allocate_and_free<int>();
         },
-        "RT allocation trap|RealtimeSanitizer");
+        expected_message);
 }
 
 } // namespace
