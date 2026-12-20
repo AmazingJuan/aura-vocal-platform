@@ -40,12 +40,14 @@ class NsdfPitchDetector {
 
   private:
     static constexpr std::size_t kStepsPerLag = 8;
+    static constexpr std::size_t kMaxPending = 8; // Samples per correlation update
 
     struct PeakChoice {
         std::size_t lag = 0;         // 0 if there is no peak
         double voicing_height = 0.0; // Compared with kVoicingThreshold
     };
 
+    void apply_pending_samples() noexcept AURA_RT_SAFE;
     void refresh_correlations() noexcept AURA_RT_SAFE;
     void compute_nsdf() noexcept AURA_RT_SAFE;
     [[nodiscard]] bool is_peak(std::size_t lag) const noexcept AURA_RT_SAFE;
@@ -58,11 +60,12 @@ class NsdfPitchDetector {
     [[nodiscard]] PitchEstimate refine_over_periods(double period) const noexcept AURA_RT_SAFE;
 
     NewestFirstHistory<float> history_;
-    std::span<double> correlation_; // Running sum of x[n] * x[n - lag] over the window
+    std::span<double> correlation_; // Running sum of x[n] * x[n - lag], without pending samples
     std::span<double> nsdf_;
     std::array<std::array<double, kInterpolationTaps>, 2 * kStepsPerLag + 1> interpolator_{};
     std::size_t window_ = 0;
     std::size_t refresh_lag_ = 0;
+    std::size_t pending_ = 0; // Newest samples that correlation_ does not cover yet
 };
 
 } // namespace aura::analysis
