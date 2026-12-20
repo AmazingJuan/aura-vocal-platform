@@ -1,3 +1,4 @@
+#include "analysis_bindings.hpp"
 #include "aura/core/arena_storage.hpp"
 #include "aura/core/output_circuit_breaker.hpp"
 #include "aura/core/real_fft.hpp"
@@ -247,4 +248,5 @@ NB_MODULE(aura_py, m) {
                 {data.size() / aura::research::kNumFormants, aura::research::kNumFormants}, h);
         });
     m.def("synthesize_lf_vocal", &synthesize, "spec"_a);
+    register_analysis_bindings(m);
 }

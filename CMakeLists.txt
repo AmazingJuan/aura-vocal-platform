@@ -24,6 +24,7 @@ option(AURA_ENABLE_RTSAN "Enable Clang Real-Time Sanitizer (-fsanitize=realtime)
 
 include(cmake/AuraSanitizers.cmake)
 include(cmake/AuraDependencies.cmake)
+include(cmake/AuraEmbedWeights.cmake)
 
 # Warnings for every first-party target, tests included
 add_library(aura_warnings INTERFACE)
@@ -60,6 +61,7 @@ endif()
 add_library(
   aura_core
   STATIC
+  src/core/neural_kernels.cpp
   src/core/output_circuit_breaker.cpp
   src/core/preallocated_arena.cpp
   src/core/real_fft.cpp
@@ -84,14 +86,23 @@ target_link_libraries(aura_core PUBLIC Threads::Threads PRIVATE aura_compiler_fl
 add_library(
   aura_analysis
   STATIC
+  src/analysis/bleed_mask.cpp
+  src/analysis/bleed_network.cpp
+  src/analysis/bleed_suppressor.cpp
   src/analysis/burg_ar_model.cpp
   src/analysis/nsdf_pitch_detector.cpp
   src/analysis/phonation_classifier.cpp
   src/analysis/pitch_epoch_tracker.cpp
+  src/analysis/pitch_verifier_channel.cpp
+  src/analysis/pitch_verifier_network.cpp
+  src/analysis/pitch_verifier_spectrum.cpp
+  src/analysis/pitch_verifier_worker.cpp
   src/analysis/vibrato_ekf.cpp
   src/analysis/zff_epoch_detector.cpp
 )
+target_include_directories(aura_analysis PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(aura_analysis PUBLIC aura_core PRIVATE aura_compiler_flags)
+aura_embed_weights(aura_analysis)
 
 if(AURA_BUILD_TESTS)
   enable_testing()

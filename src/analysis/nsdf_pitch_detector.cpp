@@ -12,6 +12,7 @@ namespace {
 
 constexpr double kRateHz = core::SidechainDecimator::kOutputRateHz;
 constexpr double kFloorMargin = 1.06; // One semitone below the pitch floor is still searched
+constexpr double kMinPeriod = kRateHz / (kFloorMargin * NsdfPitchDetector::kMaxF0Hz);
 constexpr auto kMinLag = static_cast<std::size_t>(kRateHz / NsdfPitchDetector::kMaxF0Hz);
 constexpr double kMinSampledHeight = 0.4; // Lower samples cannot belong to a voiced peak
 // The first peak within a margin of the highest one wins. The margin grows with the aperiodicity of
@@ -20,6 +21,11 @@ constexpr double kMinSampledHeight = 0.4; // Lower samples cannot belong to a vo
 constexpr double kMinPeakMargin = 0.02;
 constexpr double kMarginPerAperiodicity = 3.0;
 constexpr double kMaxPeakMargin = 0.2;
+// A hint may pick a peak that is lower than the highest one by this much. It is about 40 ms old, so
+// the voice may have moved since, but never by as much as the octaves and fifths it tells apart.
+constexpr double kHintedPeakMargin = 0.3;
+constexpr double kHintRange = 1.26; // Four semitones either way
+constexpr double kMinHintWeight = 0.5;
 constexpr std::size_t kMaxPeriods = 16;    // Longest multiple used to refine the period
 constexpr std::size_t kLagsPerRefresh = 2; // Every lag is renewed within 0.1 s
 constexpr double kSilencePower = 1.0e-12;  // Mean square of -120 dBFS
@@ -132,24 +138,51 @@ double NsdfPitchDetector::peak_height(std::size_t lag) const noexcept AURA_RT_SA
     return height;
 }
 
-std::size_t NsdfPitchDetector::first_strong_peak() const noexcept AURA_RT_SAFE {
-    const auto is_peak = [this](std::size_t lag) {
-        return nsdf_[lag] >= kMinSampledHeight && nsdf_[lag] > nsdf_[lag - 1] &&
-               nsdf_[lag] >= nsdf_[lag + 1];
-    };
+bool NsdfPitchDetector::is_peak(std::size_t lag) const noexcept AURA_RT_SAFE {
+    return nsdf_[lag] >= kMinSampledHeight && nsdf_[lag] > nsdf_[lag - 1] &&
+           nsdf_[lag] >= nsdf_[lag + 1];
+}
+
+std::size_t NsdfPitchDetector::hinted_peak(double period,
+                                           double min_height) const noexcept AURA_RT_SAFE {
+    const auto first = std::max(kMinLag, static_cast<std::size_t>(period / kHintRange));
+    const auto last = std::min(window_, static_cast<std::size_t>(period * kHintRange) + 1);
+    std::size_t best = 0;
+    double best_height = min_height;
+    for (std::size_t lag = first; lag <= last; ++lag) {
+        if (is_peak(lag)) {
+            const double height = peak_height(lag);
+            if (height >= best_height) {
+                best = lag;
+                best_height = height;
+            }
+        }
+    }
+    return best;
+}
+
+NsdfPitchDetector::PeakChoice
+NsdfPitchDetector::select_peak(const PitchHint& hint) const noexcept AURA_RT_SAFE {
     double highest = 0.0;
     for (std::size_t lag = kMinLag; lag <= window_; ++lag) {
         highest = is_peak(lag) ? std::max(highest, peak_height(lag)) : highest;
+    }
+    if (hint.weight >= kMinHintWeight && hint.period_samples > 0.0 && highest > 0.0) {
+        const std::size_t lag =
+            hinted_peak(hint.period_samples, highest - kHintedPeakMargin * hint.weight);
+        if (lag != 0) {
+            return {.lag = lag, .voicing_height = highest}; // Moving the pitch must not mute it
+        }
     }
     const double aperiodicity = std::max(1.0 - highest, 0.0);
     const double margin =
         std::min(kMinPeakMargin + kMarginPerAperiodicity * aperiodicity, kMaxPeakMargin);
     for (std::size_t lag = kMinLag; lag <= window_ && highest > 0.0; ++lag) {
         if (is_peak(lag) && peak_height(lag) >= highest - margin) {
-            return lag;
+            return {.lag = lag, .voicing_height = nsdf_[lag]};
         }
     }
-    return 0;
+    return {};
 }
 
 double NsdfPitchDetector::interpolate_peak(std::size_t lag) const noexcept AURA_RT_SAFE {
@@ -173,6 +206,10 @@ PitchEstimate NsdfPitchDetector::refine_over_periods(double period) const noexce
         for (std::size_t lag = centre - 1; lag <= centre + 2; ++lag) {
             best = nsdf_[lag] > nsdf_[best] ? lag : best;
         }
+        // Cymbals and hiss have no peak there. Following their slopes would let the period drift.
+        if (nsdf_[best] < nsdf_[best - 1] || nsdf_[best] < nsdf_[best + 1]) {
+            break;
+        }
         longest_lag = interpolate_peak(best);
         period = longest_lag / static_cast<double>(k);
     }
@@ -182,21 +219,24 @@ PitchEstimate NsdfPitchDetector::refine_over_periods(double period) const noexce
             .delay_samples = 0.5 * (static_cast<double>(window_ - 1) + longest_lag)};
 }
 
-PitchEstimate NsdfPitchDetector::estimate() noexcept AURA_RT_SAFE {
+PitchEstimate NsdfPitchDetector::estimate(const PitchHint& hint) noexcept AURA_RT_SAFE {
     if (nsdf_.empty()) {
         return {};
     }
     refresh_correlations();
     compute_nsdf();
-    const std::size_t lag = first_strong_peak();
+    const auto [lag, voicing_height] = select_peak(hint);
     if (lag == 0) {
         return {};
     }
     const double confidence = std::clamp(nsdf_[lag], 0.0, 1.0);
-    if (confidence < kVoicingThreshold) {
+    if (voicing_height < kVoicingThreshold) {
         return {.confidence = confidence};
     }
     PitchEstimate estimate = refine_over_periods(interpolate_peak(lag));
+    if (estimate.period_samples < kMinPeriod) {
+        return {.confidence = confidence};
+    }
     estimate.confidence = confidence;
     return estimate;
 }

@@ -16,6 +16,13 @@ struct PitchEstimate {
     double delay_samples = 0.0;  // Age of the instant that the estimate describes
 };
 
+// Where another source, such as the pitch verifier, heard the period to be. It only chooses between
+// peaks that the detector measured itself.
+struct PitchHint {
+    double period_samples = 0.0;
+    double weight = 0.0; // 0 = ignore, 1 = fully trusted
+};
+
 // Normalised square difference pitch detector on the 16 kHz sidechain. The correlation window is
 // one period of the profile's pitch floor and holds measured samples only (ADR-008).
 class NsdfPitchDetector {
@@ -29,14 +36,23 @@ class NsdfPitchDetector {
     void reset() noexcept AURA_RT_SAFE;
 
     void push(float sample) noexcept AURA_RT_SAFE;
-    [[nodiscard]] PitchEstimate estimate() noexcept AURA_RT_SAFE;
+    [[nodiscard]] PitchEstimate estimate(const PitchHint& hint = {}) noexcept AURA_RT_SAFE;
 
   private:
     static constexpr std::size_t kStepsPerLag = 8;
 
+    struct PeakChoice {
+        std::size_t lag = 0;         // 0 if there is no peak
+        double voicing_height = 0.0; // Compared with kVoicingThreshold
+    };
+
     void refresh_correlations() noexcept AURA_RT_SAFE;
     void compute_nsdf() noexcept AURA_RT_SAFE;
-    [[nodiscard]] std::size_t first_strong_peak() const noexcept AURA_RT_SAFE;
+    [[nodiscard]] bool is_peak(std::size_t lag) const noexcept AURA_RT_SAFE;
+    [[nodiscard]] PeakChoice select_peak(const PitchHint& hint) const noexcept AURA_RT_SAFE;
+    // Highest peak near the hinted period, or 0.
+    [[nodiscard]] std::size_t hinted_peak(double period,
+                                          double min_height) const noexcept AURA_RT_SAFE;
     [[nodiscard]] double interpolate_peak(std::size_t lag) const noexcept AURA_RT_SAFE;
     [[nodiscard]] double peak_height(std::size_t lag) const noexcept AURA_RT_SAFE;
     [[nodiscard]] PitchEstimate refine_over_periods(double period) const noexcept AURA_RT_SAFE;
