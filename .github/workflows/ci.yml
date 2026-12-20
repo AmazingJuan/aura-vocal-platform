@@ -9,6 +9,20 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces the run of the previous one
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  CMAKE_GENERATOR: Ninja
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  # Runner images can change the date of a compiler without changing the compiler
+  CCACHE_COMPILERCHECK: content
+  CCACHE_MAXSIZE: 500M
+
 jobs:
   build-and-test:
     name: ${{ matrix.name }}
@@ -21,7 +35,12 @@ jobs:
             os: ubuntu-24.04
             cc: clang
             cxx: clang++
-            preset: release
+            preset: plugins
+            artifact: AURA-Live-Linux-x64
+            apt: >-
+              libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev
+              libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev
+              libxrandr-dev libxrender-dev xvfb
           - name: Linux Clang C++20 (ASan + UBSan)
             os: ubuntu-24.04
             cc: clang
@@ -42,12 +61,14 @@ jobs:
             os: macos-15
             cc: clang
             cxx: clang++
-            preset: release
+            preset: plugins
+            artifact: AURA-Live-macOS-arm64
           - name: Windows MSVC 2022 x64 (Release)
             os: windows-2022
             cc: cl
             cxx: cl
-            preset: release
+            preset: plugins
+            artifact: AURA-Live-Windows-x64
 
     steps:
       - name: Checkout repository
@@ -56,6 +77,17 @@ jobs:
       - name: Install matrix-specific toolchain
         if: matrix.apt != ''
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.apt }}
+
+      - name: Set up ccache and the compiler environment
+        shell: bash
+        run: tools/ci/setup_build_tools.sh
+
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-${{ runner.os }}-${{ matrix.preset }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-${{ runner.os }}-${{ matrix.preset }}-
 
       - name: Configure CMake (${{ matrix.preset }})
         shell: bash
@@ -72,8 +104,35 @@ jobs:
       - name: Build targets
         run: cmake --build build/${{ matrix.preset }} --config Release --parallel
 
+      - name: Show compiler cache statistics
+        if: "!cancelled()"
+        run: ccache --show-stats
+
+      # Also after a failure, so that the next attempt only compiles what changed
+      - name: Save compiler cache
+        if: "!cancelled()"
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-${{ runner.os }}-${{ matrix.preset }}-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Run CTest Verification Suite
-        run: ctest --test-dir build/${{ matrix.preset }} -C Release --output-on-failure
+        run: ctest --test-dir build/${{ matrix.preset }} -C Release --parallel 4 --output-on-failure
+
+      - name: Validate plugins (pluginval, clap-validator, auval)
+        if: matrix.artifact != ''
+        shell: bash
+        run: tools/ci/validate_plugins.sh build/${{ matrix.preset }}/dist
+
+      # Kept even if a validator fails, so that the build can be examined
+      - name: Upload plugins, standalone application and command-line tool
+        if: matrix.artifact != '' && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/${{ matrix.preset }}/dist
+          if-no-files-found: error
+          retention-days: 30
 
   research-python:
     name: Linux Python 3.12 Research Bridge
@@ -86,9 +145,22 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: research/requirements-dev.txt
 
       - name: Install pinned research tools
         run: python -m pip install -r research/requirements-dev.txt
+
+      - name: Set up ccache and the compiler environment
+        shell: bash
+        run: tools/ci/setup_build_tools.sh
+
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-Linux-python-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-Linux-python-
 
       - name: Configure, build and test
         env:
@@ -97,4 +169,16 @@ jobs:
         run: |
           cmake --preset python -DPython_EXECUTABLE="$(which python)"
           cmake --build build/python --parallel
-          ctest --test-dir build/python --output-on-failure
+          ctest --test-dir build/python --parallel 4 --output-on-failure
+
+      - name: Show compiler cache statistics
+        if: "!cancelled()"
+        run: ccache --show-stats
+
+      # Also after a failure, so that the next attempt only compiles what changed
+      - name: Save compiler cache
+        if: "!cancelled()"
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-Linux-python-${{ github.run_id }}-${{ github.run_attempt }}

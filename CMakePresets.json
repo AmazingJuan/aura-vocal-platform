@@ -25,6 +25,16 @@
       }
     },
     {
+      "name": "plugins",
+      "displayName": "Release + JUCE 9 Plugins & Standalone",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build/plugins",
+      "cacheVariables": {
+        "AURA_BUILD_PLUGINS": "ON",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "12.0"
+      }
+    },
+    {
       "name": "asan",
       "displayName": "ASan + UBSan Verification",
       "binaryDir": "${sourceDir}/build/asan",
@@ -76,6 +86,13 @@
     {
       "name": "release",
       "configurePreset": "release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "plugins",
+      "configurePreset": "plugins",
       "output": {
         "outputOnFailure": true
       }

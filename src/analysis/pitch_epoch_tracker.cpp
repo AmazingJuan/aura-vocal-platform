@@ -119,9 +119,9 @@ void PitchEpochTracker::complete_hop() noexcept AURA_RT_SAFE {
         return;
     }
     unvoiced_hops_ = 0;
-    frame_.vibrato = vibrato_filter_.update(1200.0 * std::log2(frame_.pitch.f0_hz / 440.0),
-                                            frame_.pitch.confidence,
-                                            frame_.pitch.delay_samples / kRateHz + kGroupDelaySec);
+    frame_.vibrato = vibrato_filter_.update(
+        1200.0 * std::log2(frame_.pitch.f0_hz / 440.0), frame_.pitch.confidence,
+        frame_.pitch.delay_samples / kRateHz + kGroupDelaySec - vibrato_delay_sec_);
 }
 
 } // namespace aura::analysis

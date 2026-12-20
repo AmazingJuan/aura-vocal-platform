@@ -1,0 +1,24 @@
+AURA Live - version de prueba
+
+Windows
+  Standalone   Abre "AURA Live.exe". En Options > Audio/MIDI Settings elige ASIO o
+               "Windows Audio (Exclusive Mode)", un buffer de 64 o 128 muestras, y desmarca
+               "Mute audio input". Usa auriculares: con altavoces se acopla.
+  VST3         Copia la carpeta "AURA Live.vst3" a C:\Program Files\Common Files\VST3
+  CLAP         Copia "AURA Live.clap" a C:\Program Files\Common Files\CLAP
+  Los binarios no estan firmados: si SmartScreen avisa, "Mas informacion" > "Ejecutar".
+
+Linux (tras descomprimir: chmod +x "AURA Live" aura_cli)
+  VST3 en ~/.vst3, CLAP en ~/.clap. "AURA Live" es la aplicacion standalone.
+
+Primer ajuste
+  Elige Key y Scale de la cancion. Retune Time 0 ms, Transition Scoop 0 % y Vibrato Depth 0 %
+  dan el efecto duro. 15-40 ms suena natural.
+  Voice Range: High / Mid (desde 95 Hz), Universal (70 Hz), Deep Bass (45 Hz).
+  MIDI Target Notes: mientras pulses una tecla, la voz va a esa nota.
+
+Linea de comandos
+  aura_cli voz.wav afinada.wav --key A --scale minor --retune-ms 10
+  aura_cli --help
+
+"AURA ARA Skeleton" solo prueba la integracion ARA2 con el DAW. No cambia el sonido.

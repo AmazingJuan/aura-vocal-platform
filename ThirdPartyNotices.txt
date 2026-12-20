@@ -1,3 +1,24 @@
+=== Software ===
+
+The plugins, the standalone application and the command-line tool contain these components. Full
+licence texts are in the folder "licenses" of each build. cmake/third_party.json records versions,
+commits and, where there is a choice, which licence AURA uses.
+
+JUCE 9.0.7, Copyright (c) Raw Material Software Limited
+  Used under the proprietary JUCE 9 End User Licence Agreement, Starter tier. Not under AGPL-3.0.
+Steinberg VST3 SDK 3.8.0, Copyright (c) Steinberg Media Technologies GmbH. MIT
+  VST is a registered trademark of Steinberg Media Technologies GmbH.
+Steinberg ASIO SDK 2.3, Windows standalone application only. Steinberg ASIO licence
+  ASIO is a trademark and software of Steinberg Media Technologies GmbH.
+clap-juce-extensions, Copyright Paul Walker. MIT
+CLAP and clap-helpers, Copyright (c) Alexandre Bique. MIT
+ARA SDK 2.3.0, Copyright (c) Celemony Software GmbH. Apache-2.0
+Highway 1.4.0, Copyright (c) The Highway Project Authors. BSD-3-Clause
+PFFFT 1.4.0, Copyright (c) Julien Pommier and contributors. BSD-style (FFTPACK)
+Libraries inside JUCE: AudioUnitSDK (Apache-2.0), SheenBidi (Apache-2.0), HarfBuzz (Old MIT),
+  LunaSVG and PlutoVG (MIT), FLAC, Ogg, Vorbis, Opus and libwebp (BSD-3-Clause), libpng, jpeglib,
+  zlib. Their versions and licences are listed in JUCE.spdx.json.
+
 === Neural model training data ===
 
 The neural models in models/weights were trained on adapted versions of these works. The

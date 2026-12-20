@@ -11,7 +11,7 @@ Before designing or writing code for any task, read the authoritative specificat
 5. `docs/05_qa_benchmarks_ip_risk_and_roadmap.md` — 5-tier testing gates, `AVBC-v1` benchmark scenarios, and IP/SBOM rules.
 
 ## Non-Negotiable Engineering Invariants
-1. **Strict Layer Isolation**: `aura_core` -> `aura_analysis` -> `aura_synthesis` -> `aura_document_model` -> `plugins/` (JUCE 8). Layers L1–L4 are pure ISO C++20 (`-fno-exceptions -fno-rtti -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror`) with **zero JUCE dependencies**.
+1. **Strict Layer Isolation**: `aura_core` -> `aura_analysis` -> `aura_synthesis` -> `aura_document_model` -> `plugins/` (JUCE 9). Layers L1–L4 are pure ISO C++20 (`-fno-exceptions -fno-rtti -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror`) with **zero JUCE dependencies**.
 2. **Hard Real-Time Safety (`AURA_RT_SAFE` / `[[clang::nonblocking]]`)**:
    - Zero heap allocations/deallocations (`new`, `delete`, `malloc`, `free`, container growth) after `prepare(spec, arena)`.
    - Zero locks (`std::mutex`, spinlocks, condition variables) and zero OS syscalls/I/O on audio paths.
