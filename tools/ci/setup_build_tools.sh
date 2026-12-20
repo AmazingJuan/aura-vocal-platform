@@ -30,7 +30,8 @@ else
   echo "$hash *$asset" | shasum --algorithm 256 --check -
 fi
 case "$asset" in
-*.zip) unzip -q -o "$asset" ;;
+# Git Bash has no unzip, but the tar of Windows reads zip files
+*.zip) "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$asset" ;;
 *) tar -xzf "$asset" ;;
 esac
 binary=$(find "$tools" -type f \( -name ccache -o -name ccache.exe \) | head -n 1)
@@ -46,7 +47,7 @@ Linux | Darwin) ;;
     -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 | tr -d '\r')
   printf '@call "%s\\VC\\Auxiliary\\Build\\vcvars64.bat" >nul || exit /b 1\r\n@set\r\n' \
     "$visual_studio" >vcvars.bat
-  MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c vcvars.bat | tr -d '\r' >environment.txt
+  MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c '.\vcvars.bat' | tr -d '\r' >environment.txt
   grep -iE '^(INCLUDE|LIB|LIBPATH|VCToolsInstallDir|VCINSTALLDIR|WindowsSdkDir|WindowsSDKVersion|UCRTVersion|UniversalCRTSdkDir)=' \
     environment.txt >>"$GITHUB_ENV"
   # Later entries of GITHUB_PATH come first, so the order of PATH is reversed

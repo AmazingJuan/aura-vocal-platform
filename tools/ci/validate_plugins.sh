@@ -36,7 +36,8 @@ Darwin)
   ;;
 *)
   fetch $pluginval_url/pluginval_Windows.zip c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab pluginval.zip
-  unzip -q pluginval.zip
+  # Git Bash has no unzip, but the tar of Windows reads zip files
+  "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf pluginval.zip
   pluginval=(./pluginval.exe)
   dist=$(cygpath --mixed "$dist")
   ;;
