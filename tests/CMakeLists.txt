@@ -43,6 +43,21 @@ target_link_libraries(
 )
 gtest_discover_tests(aura_analysis_tests TEST_PREFIX "aura.analysis." DISCOVERY_MODE PRE_TEST)
 
+add_executable(
+  aura_synthesis_tests
+  synthesis/test_fractional_reader.cpp
+  synthesis/test_glottal_psola.cpp
+  synthesis/test_grain_scheduler.cpp
+  synthesis/test_low_band_filter.cpp
+  synthesis/test_pitch_mark_tracker.cpp
+  synthesis/test_vocal_tract_model.cpp
+)
+target_link_libraries(
+  aura_synthesis_tests
+  PRIVATE aura_synthesis aura_analysis aura_test_support aura_warnings GTest::gtest_main
+)
+gtest_discover_tests(aura_synthesis_tests TEST_PREFIX "aura.synthesis." DISCOVERY_MODE PRE_TEST)
+
 add_executable(aura_research_tests research/test_lf_pulse.cpp research/test_lf_vocal_synth.cpp)
 target_link_libraries(aura_research_tests PRIVATE aura_research aura_warnings GTest::gtest_main)
 gtest_discover_tests(aura_research_tests TEST_PREFIX "aura.research." DISCOVERY_MODE PRE_TEST)

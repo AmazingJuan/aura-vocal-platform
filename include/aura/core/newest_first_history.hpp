@@ -5,17 +5,17 @@
 #include <cstddef>
 #include <span>
 
-namespace aura::analysis {
+namespace aura::core {
 
 // The last `size` values as one contiguous array, newest first. Each value is stored twice, so no
 // window ever wraps around.
 template <typename T> class NewestFirstHistory {
   public:
     [[nodiscard]] static constexpr std::size_t required_arena_bytes(std::size_t size) noexcept {
-        return core::PreallocatedArena::span_bytes<T>(2 * size);
+        return PreallocatedArena::span_bytes<T>(2 * size);
     }
 
-    [[nodiscard]] bool prepare(std::size_t size, core::PreallocatedArena& arena) noexcept {
+    [[nodiscard]] bool prepare(std::size_t size, PreallocatedArena& arena) noexcept {
         storage_ = arena.allocate_span<T>(2 * size);
         size_ = storage_.size() / 2;
         position_ = 0;
@@ -44,4 +44,4 @@ template <typename T> class NewestFirstHistory {
     std::size_t position_ = 0;
 };
 
-} // namespace aura::analysis
+} // namespace aura::core
