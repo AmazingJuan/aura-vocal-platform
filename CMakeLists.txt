@@ -84,10 +84,12 @@ target_link_libraries(aura_core PUBLIC Threads::Threads PRIVATE aura_compiler_fl
 add_library(
   aura_analysis
   STATIC
+  src/analysis/bleed_mask.cpp
   src/analysis/burg_ar_model.cpp
   src/analysis/nsdf_pitch_detector.cpp
   src/analysis/phonation_classifier.cpp
   src/analysis/pitch_epoch_tracker.cpp
+  src/analysis/pitch_verifier_spectrum.cpp
   src/analysis/vibrato_ekf.cpp
   src/analysis/zff_epoch_detector.cpp
 )

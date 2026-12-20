@@ -29,6 +29,7 @@ gtest_discover_tests(aura_core_tests TEST_PREFIX "aura." DISCOVERY_MODE PRE_TEST
 add_executable(
   aura_analysis_tests
   analysis/test_burg_ar_model.cpp
+  analysis/test_neural_features.cpp
   analysis/test_phonation_classifier.cpp
   analysis/test_pitch_epoch_tracker.cpp
   analysis/test_vibrato_ekf.cpp
