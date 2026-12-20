@@ -33,7 +33,7 @@ jobs:
             cxx: clang++
             preset: tsan
           - name: macOS Universal ARM64 (Release)
-            os: macos-14
+            os: macos-15
             cc: clang
             cxx: clang++
             preset: release
@@ -45,7 +45,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configure CMake (${{ matrix.preset }})
         shell: bash
