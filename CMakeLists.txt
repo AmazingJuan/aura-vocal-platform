@@ -55,13 +55,17 @@ else()
   target_compile_options(aura_compiler_flags INTERFACE -fno-exceptions -fno-rtti)
 endif()
 
-# Layer 1: aura_core (Zero external dependencies, pure deterministic C++20)
+# Layer 1: aura_core (pure deterministic C++20; Highway and PFFFT stay private)
 add_library(
   aura_core
   STATIC
   src/core/output_circuit_breaker.cpp
   src/core/preallocated_arena.cpp
+  src/core/real_fft.cpp
   src/core/reclamation_worker.cpp
+  src/core/sidechain_decimator.cpp
+  src/core/simd_kernels.cpp
+  src/core/sub_block_framer.cpp
   src/core/version.cpp
 )
 target_include_directories(
@@ -69,9 +73,11 @@ target_include_directories(
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 find_package(Threads REQUIRED)
-target_link_libraries(aura_core PUBLIC Threads::Threads PRIVATE aura_compiler_flags)
+target_link_libraries(aura_core PUBLIC Threads::Threads PRIVATE aura_compiler_flags hwy PFFFT::PFFFT)
 
 # Tests (Tier 1 & Tier 2 verification entry point)
 if(AURA_BUILD_TESTS)
