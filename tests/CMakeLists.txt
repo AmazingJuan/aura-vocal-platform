@@ -12,7 +12,10 @@ add_executable(
   aura_core_tests
   core/test_output_circuit_breaker.cpp
   core/test_preallocated_arena.cpp
+  core/test_reclamation_worker.cpp
   core/test_scoped_flush_denormals.cpp
+  core/test_seq_lock.cpp
+  core/test_spsc_ring_buffer.cpp
   core/test_version.cpp
   support/test_rt_allocation_trap.cpp
 )
