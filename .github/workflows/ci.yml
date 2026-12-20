@@ -32,6 +32,12 @@ jobs:
             cc: clang
             cxx: clang++
             preset: tsan
+          - name: Linux Clang 20 C++20 (RTSan Real-Time Safety)
+            os: ubuntu-24.04
+            cc: clang-20
+            cxx: clang++-20
+            preset: rtsan
+            apt: clang-20 libclang-rt-20-dev
           - name: macOS Universal ARM64 (Release)
             os: macos-15
             cc: clang
@@ -46,6 +52,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+
+      - name: Install matrix-specific toolchain
+        if: matrix.apt != ''
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.apt }}
 
       - name: Configure CMake (${{ matrix.preset }})
         shell: bash

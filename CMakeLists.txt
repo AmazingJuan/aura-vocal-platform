@@ -21,14 +21,17 @@ option(AURA_ENABLE_ASAN_UBSAN "Enable AddressSanitizer and UndefinedBehaviorSani
 option(AURA_ENABLE_TSAN "Enable ThreadSanitizer" OFF)
 option(AURA_ENABLE_RTSAN "Enable Clang Real-Time Sanitizer (-fsanitize=realtime)" OFF)
 
-# Strict compiler warning & real-time DSP core flags (-fno-exceptions -fno-rtti)
-add_library(aura_compiler_flags INTERFACE)
+include(cmake/AuraSanitizers.cmake)
+include(cmake/AuraDependencies.cmake)
+
+# Warnings for every first-party target, tests included
+add_library(aura_warnings INTERFACE)
 if(MSVC)
-  target_compile_options(aura_compiler_flags INTERFACE /W4 /WX /permissive- /fp:fast /GR- /EHs-c-)
-  target_compile_definitions(aura_compiler_flags INTERFACE _HAS_EXCEPTIONS=0 NOMINMAX)
+  target_compile_options(aura_warnings INTERFACE /W4 /WX /permissive-)
+  target_compile_definitions(aura_warnings INTERFACE NOMINMAX)
 else()
   target_compile_options(
-    aura_compiler_flags
+    aura_warnings
     INTERFACE
       -Wall
       -Wextra
@@ -37,31 +40,26 @@ else()
       -Wshadow
       -Wconversion
       -Wsign-conversion
-      -fno-exceptions
-      -fno-rtti
   )
 endif()
 
-# Sanitizer instrumentation
-if(AURA_ENABLE_ASAN_UBSAN AND NOT MSVC)
-  target_compile_options(aura_compiler_flags INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
-  target_link_options(aura_compiler_flags INTERFACE -fsanitize=address,undefined)
-endif()
-
-if(AURA_ENABLE_TSAN AND NOT MSVC)
-  target_compile_options(aura_compiler_flags INTERFACE -fsanitize=thread -fno-omit-frame-pointer)
-  target_link_options(aura_compiler_flags INTERFACE -fsanitize=thread)
-endif()
-
-if(AURA_ENABLE_RTSAN AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  target_compile_options(aura_compiler_flags INTERFACE -fsanitize=realtime -fno-omit-frame-pointer)
-  target_link_options(aura_compiler_flags INTERFACE -fsanitize=realtime)
+# Layers L1-L4: no exceptions, no RTTI. Value-preserving floating point is required: fast-math
+# licenses reassociation, which breaks block-size invariance and bit-exact null tests.
+add_library(aura_compiler_flags INTERFACE)
+target_link_libraries(aura_compiler_flags INTERFACE aura_warnings)
+if(MSVC)
+  target_compile_options(aura_compiler_flags INTERFACE /fp:precise /GR- /EHs-c-)
+  target_compile_definitions(aura_compiler_flags INTERFACE _HAS_EXCEPTIONS=0)
+else()
+  target_compile_options(aura_compiler_flags INTERFACE -fno-exceptions -fno-rtti)
 endif()
 
 # Layer 1: aura_core (Zero external dependencies, pure deterministic C++20)
 add_library(
   aura_core
   STATIC
+  src/core/output_circuit_breaker.cpp
+  src/core/preallocated_arena.cpp
   src/core/version.cpp
 )
 target_include_directories(
@@ -75,12 +73,5 @@ target_link_libraries(aura_core PRIVATE aura_compiler_flags)
 # Tests (Tier 1 & Tier 2 verification entry point)
 if(AURA_BUILD_TESTS)
   enable_testing()
-  add_executable(aura_smoke_test tests/test_smoke.cpp)
-  target_link_libraries(aura_smoke_test PRIVATE aura_core)
-  if(MSVC)
-    target_compile_options(aura_smoke_test PRIVATE /W4 /WX)
-  else()
-    target_compile_options(aura_smoke_test PRIVATE -Wall -Wextra -Werror)
-  endif()
-  add_test(NAME aura.core.smoke COMMAND aura_smoke_test)
+  add_subdirectory(tests)
 endif()
