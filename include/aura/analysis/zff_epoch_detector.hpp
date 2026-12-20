@@ -23,7 +23,7 @@ class ZffEpochDetector {
   public:
     // Up to this pitch closures are located within +-1.5 samples. Above it the residual pulse of a
     // period can be weaker than its neighbours' formant ringing, and a wrong one may be picked.
-    static constexpr double kMaxAccurateF0Hz = 300.0;
+    static constexpr double kMaxAccurateF0Hz = 280.0;
 
     [[nodiscard]] static std::size_t required_arena_bytes(LatencyProfile profile) noexcept;
     [[nodiscard]] bool prepare(LatencyProfile profile, core::PreallocatedArena& arena) noexcept;

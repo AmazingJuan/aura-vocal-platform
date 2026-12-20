@@ -59,7 +59,7 @@ These Architecture Decision Records lock the foundational strategic and technica
   - Using the extrapolation only to choose the pitch candidate did not speed up voice onsets: of 28 cases it locked earlier in 6, equally fast in 9 and later in 13.
   - Zero crossings of the zero-frequency filter alone missed the closure by $1\text{--}106$ samples, depending on pitch and voice quality.
 - **Limits**:
-  - The $\pm 1.5\text{ sample}$ epoch accuracy holds up to $300\text{ Hz}$. Above that the detector can pick a neighbouring residual pulse, so consumers must space their pitch marks by the NSDF period.
+  - The $\pm 1.5\text{ sample}$ epoch accuracy holds up to $280\text{ Hz}$. With strong aspiration noise on a breathy /u/, about $0.1\%$ of the closures at $45\text{ Hz}$ still miss it. Above $280\text{ Hz}$ the detector can pick a neighbouring residual pulse, so consumers must space their pitch marks by the NSDF period.
   - An epoch can be confirmed up to $7\text{ ms}$ after the closure at the lowest pitches, which exceeds the audio latency. Pitch marks there must be predicted from earlier epochs.
   - Aspiration noise on a pressed /u/ above about $1.1\text{ kHz}$ can cause octave errors.
   - All figures come from synthetic voices; recorded EGG takes do not exist yet.

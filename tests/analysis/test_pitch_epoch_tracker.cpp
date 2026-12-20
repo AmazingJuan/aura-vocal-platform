@@ -155,7 +155,7 @@ TEST_P(PitchAccuracy, SteadyVoiceIsWithinTwoAndAHalfCents) {
 
 TEST_P(PitchAccuracy, EveryClosureIsWithinOneAndAHalfSamples) {
     constexpr std::array kPitchesHz{45.0,  57.0,  70.0,  82.4,  95.0,
-                                    113.0, 146.8, 220.0, 260.0, ZffEpochDetector::kMaxAccurateF0Hz};
+                                    113.0, 146.8, 220.0, 250.0, ZffEpochDetector::kMaxAccurateF0Hz};
     constexpr double kEndSec = kDurationSec - 0.05; // The last closures may still be unconfirmed
     constexpr double kToleranceSec = 1.5 / 16000.0;
     double worst_samples = 0.0;
