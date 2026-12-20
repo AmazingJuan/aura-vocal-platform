@@ -15,12 +15,12 @@ DAW hosts deliver arbitrary block sizes $B \in [1, 4096]$ (including dynamic mid
 
 ### 1.2 Engine A (Real-Time) DSP Pipeline
 
-#### A. Breaking the 2-Period Latency Barrier: Predictive AR-Extended NSDF + ZFF Glottal Epoch Tracking
+#### A. Breaking the 2-Period Latency Barrier: NSDF + ZFF Glottal Epoch Tracking (`ADR-008`)
 Standard YIN/NSDF requires $2 T_0$ of causal samples ($25\text{ ms}$ at $80\text{ Hz}$) before emitting an unbiased pitch estimate. In **Live Stage Mode (`2.8 ms` total latency)**, we beat this naive delay using three coupled mechanisms:
 1. **Zero-Frequency Filtering (ZFF) Glottal Closure Instant (GCI) Detector**:
-   Passes the differentiated speech signal $s[n] = x[n] - x[n-1]$ through a cascade of two leaky zero-frequency resonators ($y_k[n] = 2 r_z y_k[n-1] - r_z^2 y_k[n-2] + y_{k-1}[n]$, $r_z = 0.992$ @ $16\text{ kHz}$) minus a causal local running-mean trend over the prior pitch period estimate $\hat{T}_{0,k-1}$. Negative-to-positive zero crossings of the trend-removed signal pinpoint physical **glottal closure epochs $t_m$** within $\pm 1.5\text{ samples}$ ($< 0.1\text{ ms}$) immediately as each vocal-fold snap arrives!
-2. **Burg AR(10) Short-Horizon Forward Linear Prediction**:
-   Over the most recent causal window ($8\text{ ms}$ history + $2.0\text{ ms}$ lookahead), a Lattice-Burg $p=10$ autoregressive predictor extrapolates $3.5\text{ ms}$ of synthetic forward samples *solely for the NSDF correlation numerator/denominator*, stabilizing low-male $75\text{--}120\text{ Hz}$ lag peaks without waiting an extra $15\text{ ms}$ in the audio delay line.
+   Passes the differentiated speech signal $s[n] = x[n] - x[n-1]$ through a cascade of two leaky zero-frequency resonators ($y_k[n] = 2 r_z y_k[n-1] - r_z^2 y_k[n-2] + y_{k-1}[n]$, $r_z = 0.992$ @ $16\text{ kHz}$) minus a causal local running-mean trend over the prior pitch period estimate $\hat{T}_{0,k-1}$. Negative-to-positive zero crossings of the trend-removed signal yield one coarse instant per period. The **glottal closure epoch $t_m$** is the AR(10) residual pulse next to it, within $\pm 1.5\text{ samples}$ ($< 0.1\text{ ms}$) for $F_0 \le 280\text{ Hz}$.
+2. **Burg AR(10) Inverse Filter**:
+   Every $5\text{ ms}$ a Lattice-Burg $p=10$ autoregressive model is fitted to the last $10\text{--}25\text{ ms}$. Its prediction residual removes the vocal tract and exposes each closure as an isolated pulse. The NSDF itself correlates measured samples only, over one period of the profile's pitch floor.
 3. **Subsample Parabolic + Instantaneous Phase Lock**:
    Peak lag $\hat{\tau}$ of the NSDF is refined via 3-point parabolic interpolation, then phase-locked to the inter-epoch interval $\Delta t_m = t_m - t_{m-1}$, achieving `< 2.5 cent` tracking accuracy on sustained vowels.
 

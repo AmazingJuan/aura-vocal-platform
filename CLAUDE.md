@@ -4,7 +4,7 @@ You are operating inside **Project AURA** (`AmazingJuan/aura-vocal-platform`), a
 
 ## Mandatory Pre-Flight Reading
 Before designing or writing code for any task, read the authoritative specifications relevant to your ticket:
-1. `docs/06_architecture_decision_records.md` — **Locked ADRs (`ADR-001` through `ADR-007`)**. Never violate a locked ADR.
+1. `docs/06_architecture_decision_records.md` — **Locked ADRs (`ADR-001` through `ADR-008`)**. Never violate a locked ADR.
 2. `docs/08_coding_standards_and_engineering_rules.md` — **Mandatory C++20, DSP, Real-Time, SIMD, and Testing Standards**.
 3. `docs/03_dsp_specification_and_cpp_interfaces.md` — Mathematical equations and exact C++20 public API contracts.
 4. `docs/04_threading_rt_safety_and_ml_architecture.md` — Lock-free concurrency (`SpscRingBuffer`, `SeqLock`, off-RT RCU `ReclamationWorker`), 10 Real-Time Commandments, and hybrid ML budgets.
