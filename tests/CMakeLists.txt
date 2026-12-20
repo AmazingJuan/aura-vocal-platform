@@ -25,3 +25,7 @@ add_executable(
 )
 target_link_libraries(aura_core_tests PRIVATE aura_test_support aura_warnings GTest::gtest_main)
 gtest_discover_tests(aura_core_tests TEST_PREFIX "aura." DISCOVERY_MODE PRE_TEST)
+
+add_executable(aura_research_tests research/test_lf_pulse.cpp research/test_lf_vocal_synth.cpp)
+target_link_libraries(aura_research_tests PRIVATE aura_research aura_warnings GTest::gtest_main)
+gtest_discover_tests(aura_research_tests TEST_PREFIX "aura.research." DISCOVERY_MODE PRE_TEST)

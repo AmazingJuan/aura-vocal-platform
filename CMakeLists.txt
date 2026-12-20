@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON) # Static layers are linked into plugins and modules
 
 # Architectural build options
 option(AURA_BUILD_TESTS "Build AURA GoogleTest unit & real-time safety suites" ON)
@@ -79,8 +80,14 @@ target_include_directories(
 find_package(Threads REQUIRED)
 target_link_libraries(aura_core PUBLIC Threads::Threads PRIVATE aura_compiler_flags hwy PFFFT::PFFFT)
 
-# Tests (Tier 1 & Tier 2 verification entry point)
 if(AURA_BUILD_TESTS)
   enable_testing()
+endif()
+if(AURA_BUILD_TESTS OR AURA_BUILD_PYTHON_BINDINGS)
+  add_subdirectory(research)
+endif()
+
+# Tests (Tier 1 & Tier 2 verification entry point)
+if(AURA_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
