@@ -12,7 +12,10 @@ namespace aura::core {
 namespace {
 
 constexpr double kSpanSec = 2.0e-3 * SidechainDecimator::kGroupDelayMs;
-constexpr double kCutoffHz = 0.5 * SidechainDecimator::kOutputRateHz;
+// Chosen together by a search over all supported rates: the design attenuation sits 5 dB above the
+// guaranteed rejection because branches with few taps fall short of the ideal Kaiser response.
+constexpr double kCutoffHz = 7800.0;
+constexpr double kDesignAttenuationDb = 65.0;
 constexpr std::size_t kStrideMultiple = 16; // One AVX-512 register of floats
 
 struct Geometry {
@@ -44,7 +47,7 @@ double bessel_i0(double x) noexcept {
 
 // Kaiser-windowed sinc centred on the group delay; zero outside [0, kSpanSec].
 double impulse_response(double time_sec) noexcept {
-    const double beta = 0.1102 * (SidechainDecimator::kStopbandRejectionDb - 8.7);
+    const double beta = 0.1102 * (kDesignAttenuationDb - 8.7);
     const double offset_sec = time_sec - 0.5 * kSpanSec;
     const double position = offset_sec / (0.5 * kSpanSec);
     if (std::abs(position) > 1.0) {
