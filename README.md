@@ -32,3 +32,5 @@ All 14 required Software Architecture Deliverables, the 17-topic DSP/ML Research
    - **Locked ADRs (`ADR-001` to `ADR-006`)**: Co-execution C++20/`nanobind` kickoff, pitch-floor adaptive latency profiles (`2.2 ms` / `2.8 ms` / `4.4 ms`), JUCE 8 + pure C++20 core split, IP-clean vocal FTO boundary, CPU-SIMD real-time law, and 0-shift bit-transparency mandate.
 7. **[07_commercial_pricing_and_valuation.md](docs/07_commercial_pricing_and_valuation.md)**
    - **Commercial Strategy & M&A Valuation**: Competitor price benchmarking, 3-tier B2C/Pro + Rent-to-Own + OEM Embedded C++ SDK pricing strategy, and realistic music-tech M&A exit valuation multiples.
+8. **[08_coding_standards_and_engineering_rules.md](docs/08_coding_standards_and_engineering_rules.md)** & **[CLAUDE.md](CLAUDE.md)** / **[AGENTS.md](AGENTS.md)**
+   - **Repository Coding Constitution**: Strict 5-layer dependency graph, C++20 `-fno-exceptions -fno-rtti` rules, physical unit naming suffixes, `FP64` filter-coefficient hygiene, two-phase `prepare/process` zero-allocation contracts, variable-block determinism, and PR/Issue workflow.
