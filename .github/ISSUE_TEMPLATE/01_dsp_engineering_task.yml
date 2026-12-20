@@ -1,0 +1,43 @@
+name: "DSP / Core Engineering Task"
+description: "Implement or optimize a C++20 DSP algorithm, SIMD kernel, or real-time infrastructure module"
+title: "[DSP] "
+labels: ["type:feature"]
+body:
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Architectural Layer
+      options:
+        - "Layer 1: aura_core (SIMD, FFT, SPSC/SeqLock/RCU, Arena)"
+        - "Layer 2: aura_analysis (Pitch, GCI, EKF Vibrato, Formants, STN)"
+        - "Layer 3: aura_synthesis (Glottal LP-PSOLA, aQHM-RSF, WSOLA, Harmony)"
+        - "Layer 4: aura_document_model (CoW Trajectory, Musical Brain, Scala)"
+        - "Layer 5: aura_host / aura_ui (JUCE 8, ARA2, Direct2D/Metal 120Hz)"
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Technical Specification & Mathematical Contract
+      description: Reference exact section in docs/03_dsp_specification_and_cpp_interfaces.md
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Quantitative Acceptance Criteria
+      placeholder: |
+        - [ ] Latency budget <= X ms @ 48 kHz
+        - [ ] Single-core CPU <= X% @ 64 samples
+        - [ ] Zero-shift null residual <= -120 dBFS
+        - [ ] Bit-identical output (< 1e-6) across variable block sizes [1..4096]
+    validations:
+      required: true
+  - type: checkboxes
+    id: rt_gates
+    attributes:
+      label: Real-Time Safety Mandate
+      options:
+        - label: "Marked AURA_RT_SAFE ([[clang::nonblocking]]) with zero heap allocations after prepare()"
+        - label: "Zero locks/mutexes and safe off-RT pointer reclamation"
+        - label: "Unit tested across 44.1, 48, 88.2, 96, 176.4, and 192 kHz"

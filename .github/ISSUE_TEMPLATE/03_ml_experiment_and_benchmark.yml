@@ -1,0 +1,29 @@
+name: "Hybrid ML Model & Benchmark Experiment"
+description: "Train, distill, quantize, or evaluate a hybrid vocal ML model against EGG ground truth"
+title: "[ML] "
+labels: ["area:ml-hybrid", "type:research"]
+body:
+  - type: dropdown
+    id: model_id
+    attributes:
+      label: Target Neural Model
+      options:
+        - "M1: AuraBleedSidechain-RT (~84k params, RTNeural/Highway SIMD)"
+        - "M2: AuraPitchVerifier-RT (~92k params, Async Octave/Voicing CNN)"
+        - "M3: AuraPitchCRF-Offline (~3.4M params, ONNX VQT-BiGRU-CRF)"
+        - "M4: AuraStemClean-Offline (~11.5M params, ONNX Mel-Band RoFormer-Lite)"
+    validations:
+      required: true
+  - type: textarea
+    id: dataset_license
+    attributes:
+      label: Dataset Provenance & Clean-Room License Audit
+      description: Confirm 0% GPL / CC-BY-NC weight or dataset contamination.
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Target Benchmark Gates (EGG GPE, FPE, SNR, Inference WCET)
+    validations:
+      required: true
