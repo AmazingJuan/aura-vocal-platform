@@ -54,6 +54,24 @@ double dot_product_f64_kernel(const float* HWY_RESTRICT a, const float* HWY_REST
     return hn::ReduceSum(d, hn::Add(hn::Add(sum0, sum1), hn::Add(sum2, sum3))) + tail;
 }
 
+double dot_product_double_kernel(const double* HWY_RESTRICT a, const double* HWY_RESTRICT b,
+                                 std::size_t count) {
+    const hn::ScalableTag<double> d;
+    const std::size_t lanes = hn::Lanes(d);
+    auto sum0 = hn::Zero(d);
+    auto sum1 = hn::Zero(d);
+    std::size_t i = 0;
+    for (; i + 2 * lanes <= count; i += 2 * lanes) {
+        sum0 = hn::MulAdd(hn::LoadU(d, a + i), hn::LoadU(d, b + i), sum0);
+        sum1 = hn::MulAdd(hn::LoadU(d, a + i + lanes), hn::LoadU(d, b + i + lanes), sum1);
+    }
+    for (; i < count; i += lanes) {
+        const std::size_t remaining = count - i;
+        sum0 = hn::MulAdd(hn::LoadN(d, a + i, remaining), hn::LoadN(d, b + i, remaining), sum0);
+    }
+    return hn::ReduceSum(d, hn::Add(sum0, sum1));
+}
+
 // Updates kVectors vectors of neighbouring lags, which keeps the multiply-add pipelines busy.
 template <std::size_t kVectors, class D>
 HWY_INLINE void slide_lags(D d, double* HWY_RESTRICT sums, const float* HWY_RESTRICT x,
@@ -110,6 +128,48 @@ void slide_autocorrelation_kernel(double* HWY_RESTRICT sums, std::size_t lags,
     }
 }
 
+template <std::size_t kVectors, class D>
+HWY_INLINE void correlate_lags(D d, double* HWY_RESTRICT lags, const double* HWY_RESTRICT x,
+                               std::size_t lag, std::size_t count) {
+    const std::size_t lanes = hn::Lanes(d);
+    auto s0 = hn::Zero(d);
+    auto s1 = s0;
+    auto s2 = s0;
+    auto s3 = s0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto now = hn::Set(d, x[i]);
+        const double* const then = x + i + lag;
+        s0 = hn::MulAdd(now, hn::LoadU(d, then), s0);
+        if constexpr (kVectors == 4) {
+            s1 = hn::MulAdd(now, hn::LoadU(d, then + lanes), s1);
+            s2 = hn::MulAdd(now, hn::LoadU(d, then + 2 * lanes), s2);
+            s3 = hn::MulAdd(now, hn::LoadU(d, then + 3 * lanes), s3);
+        }
+    }
+    hn::StoreU(s0, d, lags + lag);
+    if constexpr (kVectors == 4) {
+        hn::StoreU(s1, d, lags + lag + lanes);
+        hn::StoreU(s2, d, lags + lag + 2 * lanes);
+        hn::StoreU(s3, d, lags + lag + 3 * lanes);
+    }
+}
+
+void autocorrelation_kernel(double* HWY_RESTRICT lags, std::size_t num_lags,
+                            const double* HWY_RESTRICT x, std::size_t count) {
+    const hn::ScalableTag<double> d;
+    const std::size_t lanes = hn::Lanes(d);
+    std::size_t lag = 0;
+    for (; lag + 4 * lanes <= num_lags; lag += 4 * lanes) {
+        correlate_lags<4>(d, lags, x, lag, count);
+    }
+    for (; lag + lanes <= num_lags; lag += lanes) {
+        correlate_lags<1>(d, lags, x, lag, count);
+    }
+    for (; lag < num_lags; ++lag) {
+        correlate_lags<1>(hn::CappedTag<double, 1>(), lags, x, lag, count);
+    }
+}
+
 const char* target_name_kernel() {
     return hwy::TargetName(HWY_TARGET);
 }
@@ -122,7 +182,9 @@ namespace aura::core {
 
 HWY_EXPORT(dot_product_kernel);
 HWY_EXPORT(dot_product_f64_kernel);
+HWY_EXPORT(dot_product_double_kernel);
 HWY_EXPORT(slide_autocorrelation_kernel);
+HWY_EXPORT(autocorrelation_kernel);
 HWY_EXPORT(target_name_kernel);
 
 void initialize_simd_dispatch() noexcept {
@@ -141,10 +203,19 @@ double dot_product_f64(const float* a, const float* b, std::size_t count) noexce
     return HWY_DYNAMIC_DISPATCH(dot_product_f64_kernel)(a, b, count);
 }
 
+double dot_product_f64(const double* a, const double* b, std::size_t count) noexcept AURA_RT_SAFE {
+    return HWY_DYNAMIC_DISPATCH(dot_product_double_kernel)(a, b, count);
+}
+
 void slide_autocorrelation(std::span<double> sums, const float* x, std::size_t window,
                            std::size_t hop) noexcept AURA_RT_SAFE {
     HWY_DYNAMIC_DISPATCH(slide_autocorrelation_kernel)
     (sums.data(), sums.size(), x, window, hop);
+}
+
+void autocorrelation(std::span<double> lags, const double* x,
+                     std::size_t count) noexcept AURA_RT_SAFE {
+    HWY_DYNAMIC_DISPATCH(autocorrelation_kernel)(lags.data(), lags.size(), x, count);
 }
 
 } // namespace aura::core

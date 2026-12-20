@@ -1,6 +1,6 @@
 #pragma once
 #include "aura/analysis/latency_profile.hpp"
-#include "aura/analysis/newest_first_history.hpp"
+#include "aura/core/newest_first_history.hpp"
 #include "aura/core/types.hpp"
 
 #include <array>
@@ -59,7 +59,7 @@ class NsdfPitchDetector {
     [[nodiscard]] double peak_height(std::size_t lag) const noexcept AURA_RT_SAFE;
     [[nodiscard]] PitchEstimate refine_over_periods(double period) const noexcept AURA_RT_SAFE;
 
-    NewestFirstHistory<float> history_;
+    core::NewestFirstHistory<float> history_;
     std::span<double> correlation_; // Running sum of x[n] * x[n - lag], without pending samples
     std::span<double> nsdf_;
     std::array<std::array<double, kInterpolationTaps>, 2 * kStepsPerLag + 1> interpolator_{};

@@ -104,6 +104,20 @@ target_include_directories(aura_analysis PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 target_link_libraries(aura_analysis PUBLIC aura_core PRIVATE aura_compiler_flags)
 aura_embed_weights(aura_analysis)
 
+# Layer 3: aura_synthesis (real-time pitch and formant shifting)
+add_library(
+  aura_synthesis
+  STATIC
+  src/synthesis/fractional_reader.cpp
+  src/synthesis/glottal_psola.cpp
+  src/synthesis/grain_scheduler.cpp
+  src/synthesis/low_band_filter.cpp
+  src/synthesis/pitch_mark_tracker.cpp
+  src/synthesis/vocal_tract_model.cpp
+)
+target_include_directories(aura_synthesis PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(aura_synthesis PUBLIC aura_core PRIVATE aura_compiler_flags)
+
 if(AURA_BUILD_TESTS)
   enable_testing()
 endif()
