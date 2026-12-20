@@ -43,6 +43,11 @@ class PitchEpochTracker {
     void set_bleed_filter_enabled(bool is_enabled) noexcept AURA_RT_SAFE {
         suppressor_.set_enabled(is_enabled);
     }
+    // Vibrato and carrier describe the moment `seconds` before the newest sample, as a consumer
+    // with that much audio delay needs them. 0 after construction.
+    void set_vibrato_delay_sec(double seconds) noexcept AURA_RT_SAFE {
+        vibrato_delay_sec_ = seconds;
+    }
     // Lets the neural verifier settle octave doubts. Its answers arrive asynchronously, so they
     // are the one input that host timing can influence. Call while no audio runs, after both were
     // prepared; nullptr disconnects. The channel must outlive the connection.
@@ -85,6 +90,7 @@ class PitchEpochTracker {
     PitchEpochFrame frame_;
     int64_t samples_seen_ = 0;
     double hop_energy_ = 0.0;
+    double vibrato_delay_sec_ = 0.0;
     int unvoiced_hops_ = 0;
     bool is_ready_ = false;
 };

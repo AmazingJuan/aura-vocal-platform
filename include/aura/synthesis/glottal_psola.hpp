@@ -50,6 +50,8 @@ class GlottalPsola {
                                core::PreallocatedArena& arena) noexcept;
     void reset() noexcept AURA_RT_SAFE;
 
+    [[nodiscard]] static std::size_t latency_samples_for(const core::StreamSpec& spec,
+                                                         analysis::LatencyProfile profile) noexcept;
     // The profile's latency, or 7.5 ms with EngineQualityProfile::RealTimeStudioHQ.
     [[nodiscard]] uint32_t latency_samples() const noexcept AURA_RT_SAFE {
         return static_cast<uint32_t>(latency_);

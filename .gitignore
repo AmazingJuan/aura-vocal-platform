@@ -65,3 +65,4 @@ Thumbs.db
 *.key
 .env
 .env.*
+.ccache/

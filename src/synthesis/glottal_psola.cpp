@@ -24,13 +24,6 @@ constexpr double kNeutralFormants = 1.0e-4;
 constexpr float kMaxInput = 8.0F; // +18 dBFS
 constexpr double kMaxOutput = 64.0;
 
-std::size_t latency_for(const core::StreamSpec& spec, analysis::LatencyProfile profile) noexcept {
-    const double latency_ms = spec.profile == core::EngineQualityProfile::RealTimeStudioHQ
-                                  ? kStudioLatencyMs
-                                  : analysis::algorithmic_latency_ms(profile);
-    return static_cast<std::size_t>(1.0e-3 * latency_ms * spec.sample_rate_hz);
-}
-
 double max_period_for(const core::StreamSpec& spec, analysis::LatencyProfile profile) noexcept {
     return spec.sample_rate_hz / (kPitchFloorMargin * analysis::min_f0_hz(profile));
 }
@@ -39,7 +32,7 @@ std::size_t history_for(const core::StreamSpec& spec, analysis::LatencyProfile p
     const double max_period = max_period_for(spec, profile);
     return static_cast<std::size_t>(kHistoryPeriods * max_period) +
            VocalTractModel::max_segment_samples(spec.sample_rate_hz, max_period) +
-           latency_for(spec, profile);
+           GlottalPsola::latency_samples_for(spec, profile);
 }
 
 // A higher voice closes its glottis faster: a shelf adds brightness with the pitch shift.
@@ -51,11 +44,19 @@ double tilt_gain_for(double pitch_ratio) noexcept {
 
 } // namespace
 
+std::size_t GlottalPsola::latency_samples_for(const core::StreamSpec& spec,
+                                              analysis::LatencyProfile profile) noexcept {
+    const double latency_ms = spec.profile == core::EngineQualityProfile::RealTimeStudioHQ
+                                  ? kStudioLatencyMs
+                                  : analysis::algorithmic_latency_ms(profile);
+    return static_cast<std::size_t>(1.0e-3 * latency_ms * spec.sample_rate_hz);
+}
+
 std::size_t GlottalPsola::required_arena_bytes(const core::StreamSpec& spec,
                                                analysis::LatencyProfile profile) const noexcept {
     const std::size_t history = history_for(spec, profile);
     const std::size_t input = std::max(2 * LowBandFilter::delay_samples(spec.sample_rate_hz),
-                                       latency_for(spec, profile)) +
+                                       latency_samples_for(spec, profile)) +
                               1;
     return LowBandFilter::required_arena_bytes(spec.sample_rate_hz) +
            FractionalReader::required_arena_bytes() +
@@ -74,7 +75,7 @@ bool GlottalPsola::prepare(const core::StreamSpec& spec, analysis::LatencyProfil
                            core::PreallocatedArena& arena) noexcept {
     core::initialize_simd_dispatch();
     sample_rate_hz_ = spec.sample_rate_hz;
-    latency_ = latency_for(spec, profile);
+    latency_ = latency_samples_for(spec, profile);
     low_delay_ = LowBandFilter::delay_samples(sample_rate_hz_);
     lookahead_ = latency_ - low_delay_;
     history_size_ = history_for(spec, profile);

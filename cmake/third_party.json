@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "policy": "ADR-004: no GPL, AGPL, static LGPL or non-commercial terms. Where a component offers several licences, license_used names the one AURA relies on.",
+  "components": [
+    {
+      "name": "JUCE",
+      "version": "9.0.7",
+      "commit": "ae9ad0d7bc5f7a96d11c69b23c1560132aadb99a",
+      "license_offered": "AGPL-3.0-only OR LicenseRef-JUCE-Commercial",
+      "license_used": "LicenseRef-JUCE-9-Starter",
+      "license_url": "https://juce.com/legal/juce-9-licence/",
+      "terms": "Proprietary JUCE 9 End User Licence Agreement, Starter tier, closed source. Revenue limit USD 20000 as stated by the project owner; move to a paid tier before exceeding it.",
+      "layer": "L5"
+    },
+    {
+      "name": "Steinberg ASIO SDK (bundled with JUCE)",
+      "version": "2.3",
+      "license_offered": "LicenseRef-Steinberg-ASIO OR GPL-3.0-only",
+      "license_used": "LicenseRef-Steinberg-ASIO",
+      "terms": "Windows standalone application only. A signed agreement with Steinberg is required before publishing; until then builds are for internal testing. AURA_ENABLE_ASIO=OFF removes it.",
+      "layer": "L5"
+    },
+    {
+      "name": "Steinberg VST3 SDK (bundled with JUCE)",
+      "version": "3.8.0",
+      "license_offered": "MIT",
+      "license_used": "MIT",
+      "layer": "L5"
+    },
+    {
+      "name": "clap-juce-extensions",
+      "commit": "cacbc07d54a86f35c2c4430ab37cdb57b6b746da",
+      "license_offered": "MIT",
+      "license_used": "MIT",
+      "layer": "L5"
+    },
+    {
+      "name": "CLAP",
+      "version": "1.2.10",
+      "commit": "195b42a004144fab0b3cf95e9c067187d15365b7",
+      "license_offered": "MIT",
+      "license_used": "MIT",
+      "layer": "L5"
+    },
+    {
+      "name": "clap-helpers",
+      "commit": "a380c978f429103e08afc1d17e9efbf3e3c96ee2",
+      "license_offered": "MIT",
+      "license_used": "MIT",
+      "layer": "L5"
+    },
+    {
+      "name": "ARA SDK (ARA_API, ARA_Library)",
+      "version": "2.3.0",
+      "license_offered": "Apache-2.0",
+      "license_used": "Apache-2.0",
+      "layer": "L5"
+    },
+    {
+      "name": "Highway",
+      "version": "1.4.0",
+      "commit": "2607d3b5b0113992fe84d3848859eae13b3b52c1",
+      "license_offered": "Apache-2.0 OR BSD-3-Clause",
+      "license_used": "BSD-3-Clause",
+      "layer": "L1"
+    },
+    {
+      "name": "PFFFT",
+      "version": "1.4.0",
+      "commit": "c136dfb36314058c8e2fcbca5cd5a113b083ea26",
+      "license_offered": "BSD-style (FFTPACK)",
+      "license_used": "BSD-style (FFTPACK)",
+      "layer": "L1"
+    }
+  ]
+}
