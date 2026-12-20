@@ -80,6 +80,17 @@ target_include_directories(
 find_package(Threads REQUIRED)
 target_link_libraries(aura_core PUBLIC Threads::Threads PRIVATE aura_compiler_flags hwy PFFFT::PFFFT)
 
+# Layer 2: aura_analysis (real-time pitch, epoch and phonation analysis)
+add_library(
+  aura_analysis
+  STATIC
+  src/analysis/burg_ar_model.cpp
+  src/analysis/nsdf_pitch_detector.cpp
+  src/analysis/pitch_epoch_tracker.cpp
+  src/analysis/zff_epoch_detector.cpp
+)
+target_link_libraries(aura_analysis PUBLIC aura_core PRIVATE aura_compiler_flags)
+
 if(AURA_BUILD_TESTS)
   enable_testing()
 endif()
