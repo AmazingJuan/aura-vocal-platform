@@ -144,9 +144,14 @@ bool BleedMaskFilter::prepare(Arena& arena) noexcept {
 
 void BleedMaskFilter::reset() noexcept AURA_RT_SAFE {
     std::ranges::fill(history_, 0.0F);
-    std::ranges::fill(taps_, 0.0F);
-    taps_.back() = 1.0F; // Identity until the first gains arrive
+    set_identity();
     std::ranges::copy(taps_, previous_taps_.begin());
+    position_ = 0;
+}
+
+void BleedMaskFilter::set_identity() noexcept AURA_RT_SAFE {
+    std::ranges::fill(taps_, 0.0F);
+    taps_.back() = 1.0F;
 }
 
 void BleedMaskFilter::set_log_gains(std::span<const float> log_gains) noexcept AURA_RT_SAFE {
@@ -181,20 +186,21 @@ void BleedMaskFilter::set_log_gains(std::span<const float> log_gains) noexcept A
     std::reverse_copy(cepstrum_.begin(), cepstrum_.begin() + kTaps, taps_.begin());
 }
 
-void BleedMaskFilter::process(std::span<const float> input,
-                              std::span<float> output) noexcept AURA_RT_SAFE {
-    std::copy(history_.begin() + kHop, history_.end(), history_.begin());
-    std::ranges::copy(input, history_.end() - kHop);
-    for (std::size_t n = 0; n < kHop; ++n) {
-        float sample = core::dot_product(taps_.data(), &history_[n], kTaps);
-        if (n < kFadeSamples) {
-            const float old = core::dot_product(previous_taps_.data(), &history_[n], kTaps);
-            const float fade = static_cast<float>(n + 1) / static_cast<float>(kFadeSamples + 1);
-            sample = old + fade * (sample - old);
-        }
-        output[n] = sample;
+float BleedMaskFilter::process(float sample) noexcept AURA_RT_SAFE {
+    const std::size_t n = position_;
+    history_[kTaps - 1 + n] = sample;
+    float output = core::dot_product(taps_.data(), &history_[n], kTaps);
+    if (n < kFadeSamples) {
+        const float old = core::dot_product(previous_taps_.data(), &history_[n], kTaps);
+        const float fade = static_cast<float>(n + 1) / static_cast<float>(kFadeSamples + 1);
+        output = old + fade * (output - old);
     }
-    std::ranges::copy(taps_, previous_taps_.begin());
+    if (++position_ == kHop) {
+        std::copy(history_.begin() + kHop, history_.end(), history_.begin());
+        std::ranges::copy(taps_, previous_taps_.begin());
+        position_ = 0;
+    }
+    return output;
 }
 
 } // namespace aura::analysis

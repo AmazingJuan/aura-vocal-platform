@@ -57,10 +57,11 @@ template <typename Processor> class Prepared {
 std::vector<float> filter(std::span<const float> input, std::span<const float> log_gains) {
     Prepared<BleedMaskFilter> mask;
     std::vector<float> output(input.size());
-    for (std::size_t n = 0; n + BleedBands::kHop <= input.size(); n += BleedBands::kHop) {
-        mask.processor.set_log_gains(log_gains);
-        mask.processor.process(input.subspan(n, BleedBands::kHop),
-                               std::span{output}.subspan(n, BleedBands::kHop));
+    for (std::size_t n = 0; n < input.size(); ++n) {
+        if (n % BleedBands::kHop == 0) {
+            mask.processor.set_log_gains(log_gains);
+        }
+        output[n] = mask.processor.process(input[n]);
     }
     return output;
 }
@@ -144,7 +145,8 @@ TEST(NeuralFeaturesTest, SilenceIsFiniteAndNothingAllocates) {
         const auto hop = std::span{silence}.first(BleedBands::kHop);
         bleed.processor.process(hop, bands);
         mask.processor.set_log_gains(bands);
-        mask.processor.process(hop, output);
+        std::ranges::transform(hop, output.begin(),
+                               [&](float x) { return mask.processor.process(x); });
         verifier.processor.process(silence, features);
         bleed.processor.reset();
         mask.processor.reset();

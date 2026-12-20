@@ -11,6 +11,8 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <memory>
+#include <numbers>
+#include <random>
 #include <span>
 #include <string>
 #include <tuple>
@@ -95,6 +97,39 @@ double fpe_cents(const std::vector<PitchEpochFrame>& frames, double f0_hz) {
         }
     }
     return count > 0 ? std::sqrt(energy / static_cast<double>(count)) : 1200.0;
+}
+
+// Cymbals and hiss correlate at lags shorter than any sung period. Refining such a lag once drifted
+// towards zero and read outside the correlation buffer.
+TEST(NsdfPitchDetectorTest, InharmonicHighTonesNeverLeaveThePitchRange) {
+    using aura::analysis::NsdfPitchDetector;
+    for (const LatencyProfile profile : kProfiles) {
+        ArenaStorage storage(NsdfPitchDetector::required_arena_bytes(profile));
+        PreallocatedArena arena(storage.bytes());
+        NsdfPitchDetector detector;
+        ASSERT_TRUE(detector.prepare(profile, arena));
+        std::mt19937 rng(7);
+        std::uniform_real_distribution<double> pitch_hz(1800.0, 7000.0);
+        std::array<double, 4> step{};
+        std::array<double, 4> phase{};
+        for (int n = 0; n < 160000; ++n) {
+            if (n % 400 == 0) {
+                std::ranges::generate(step, [&] { return pitch_hz(rng) / 16000.0; });
+            }
+            double sample = 0.0;
+            for (std::size_t i = 0; i < step.size(); ++i) {
+                phase[i] = std::fmod(phase[i] + step[i], 1.0);
+                sample += 0.2 * std::sin(2.0 * std::numbers::pi * phase[i]);
+            }
+            detector.push(static_cast<float>(sample));
+            if (n % 8 == 7) {
+                const double f0_hz = detector.estimate().f0_hz;
+                ASSERT_TRUE(f0_hz == 0.0 || (f0_hz > 0.9 * min_f0_hz(profile) &&
+                                             f0_hz < 1.07 * NsdfPitchDetector::kMaxF0Hz))
+                    << f0_hz << " at " << n;
+            }
+        }
+    }
 }
 
 TEST(LatencyProfile, MatchesAdr002) {

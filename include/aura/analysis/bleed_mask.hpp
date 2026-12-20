@@ -49,10 +49,12 @@ class BleedMaskFilter {
     [[nodiscard]] static std::size_t required_arena_bytes() noexcept;
     [[nodiscard]] bool prepare(core::PreallocatedArena& arena) noexcept;
     void reset() noexcept AURA_RT_SAFE;
-    // Natural-log gains, one per band, for the hops that follow.
+    // Natural-log gains, one per band, for the hops that follow. Call between hops only.
     void set_log_gains(std::span<const float> log_gains) noexcept AURA_RT_SAFE;
-    // Filters one hop. `input` and `output` may alias.
-    void process(std::span<const float> input, std::span<float> output) noexcept AURA_RT_SAFE;
+    // Lets the following hops pass unchanged. Call between hops only.
+    void set_identity() noexcept AURA_RT_SAFE;
+    // Filters one sample; every BleedBands::kHop samples complete a hop.
+    [[nodiscard]] float process(float sample) noexcept AURA_RT_SAFE;
 
   private:
     core::RealFft fft_;
@@ -62,6 +64,7 @@ class BleedMaskFilter {
     std::span<float> taps_; // Time-reversed
     std::span<float> previous_taps_;
     std::span<float> history_;
+    std::size_t position_ = 0; // Within the current hop
 };
 
 } // namespace aura::analysis

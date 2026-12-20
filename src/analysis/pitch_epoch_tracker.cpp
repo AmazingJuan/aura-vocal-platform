@@ -22,7 +22,7 @@ float sanitize(float sample) noexcept {
 std::size_t PitchEpochTracker::required_arena_bytes(const core::StreamSpec& spec,
                                                     LatencyProfile profile) const noexcept {
     // The sidechain never holds more samples than the host input it came from.
-    return decimator_.required_arena_bytes(spec) +
+    return decimator_.required_arena_bytes(spec) + BleedSuppressor::required_arena_bytes() +
            NsdfPitchDetector::required_arena_bytes(profile) +
            ZffEpochDetector::required_arena_bytes(profile) +
            2 * core::PreallocatedArena::span_bytes<float>(kChunkFrames);
@@ -31,11 +31,12 @@ std::size_t PitchEpochTracker::required_arena_bytes(const core::StreamSpec& spec
 bool PitchEpochTracker::prepare(const core::StreamSpec& spec, LatencyProfile profile,
                                 core::PreallocatedArena& arena) noexcept {
     decimator_.prepare(spec, arena);
+    const bool has_suppressor = suppressor_.prepare(arena);
     const bool has_pitch = pitch_detector_.prepare(profile, arena);
     const bool has_epochs = epoch_detector_.prepare(profile, arena);
     sanitized_ = arena.allocate_span<float>(kChunkFrames);
     sidechain_ = arena.allocate_span<float>(kChunkFrames);
-    is_ready_ = has_pitch && has_epochs && !arena.exhausted();
+    is_ready_ = has_suppressor && has_pitch && has_epochs && !arena.exhausted();
     vibrato_filter_.prepare(kHopSec);
     clear_state();
     return is_ready_;
@@ -46,13 +47,24 @@ void PitchEpochTracker::reset() noexcept AURA_RT_SAFE {
         return;
     }
     decimator_.reset();
+    suppressor_.reset();
     pitch_detector_.reset();
     epoch_detector_.reset();
     vibrato_filter_.reset();
     clear_state();
 }
 
+void PitchEpochTracker::connect_verifier(PitchVerifierChannel* verifier) noexcept {
+    verifier_ = verifier;
+    if (is_ready_) {
+        reset(); // Both count samples from the same instant
+    }
+}
+
 void PitchEpochTracker::clear_state() noexcept AURA_RT_SAFE {
+    if (verifier_ != nullptr) {
+        verifier_->restart();
+    }
     classifier_.reset();
     frame_ = {};
     samples_seen_ = 0;
@@ -68,6 +80,10 @@ std::size_t PitchEpochTracker::decimate(std::span<const float> input) noexcept A
 }
 
 bool PitchEpochTracker::advance(float sample) noexcept AURA_RT_SAFE {
+    if (verifier_ != nullptr) {
+        verifier_->push(sample); // Trained on the unfiltered signal
+    }
+    sample = suppressor_.process(sample);
     pitch_detector_.push(sample);
     const auto epoch = epoch_detector_.process(sample, frame_.pitch.period_samples);
     if (epoch.has_value()) {
@@ -85,7 +101,14 @@ bool PitchEpochTracker::advance(float sample) noexcept AURA_RT_SAFE {
 
 void PitchEpochTracker::complete_hop() noexcept AURA_RT_SAFE {
     frame_.time_sec = static_cast<double>(samples_seen_ - 1) / kRateHz;
-    frame_.pitch = pitch_detector_.estimate();
+    PitchHint hint;
+    if (verifier_ != nullptr) {
+        const NeuralPitchPrior& prior = verifier_->latest();
+        hint.weight = prior_weight(prior, samples_seen_);
+        hint.period_samples =
+            hint.weight > 0.0 ? kRateHz / static_cast<double>(prior.f0_prior_hz) : 0.0;
+    }
+    frame_.pitch = pitch_detector_.estimate(hint);
     frame_.phonation = classifier_.classify(hop_energy_ / static_cast<double>(kHopSamples),
                                             epoch_detector_.residual(), frame_.pitch);
     hop_energy_ = 0.0;

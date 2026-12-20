@@ -1,7 +1,9 @@
 #pragma once
+#include "aura/analysis/bleed_suppressor.hpp"
 #include "aura/analysis/latency_profile.hpp"
 #include "aura/analysis/nsdf_pitch_detector.hpp"
 #include "aura/analysis/phonation_classifier.hpp"
+#include "aura/analysis/pitch_verifier_channel.hpp"
 #include "aura/analysis/vibrato_ekf.hpp"
 #include "aura/analysis/zff_epoch_detector.hpp"
 #include "aura/core/sidechain_decimator.hpp"
@@ -37,6 +39,15 @@ class PitchEpochTracker {
                                core::PreallocatedArena& arena) noexcept;
     void reset() noexcept AURA_RT_SAFE;
 
+    // Cleans the analysis signal of stage bleed. Off after prepare().
+    void set_bleed_filter_enabled(bool is_enabled) noexcept AURA_RT_SAFE {
+        suppressor_.set_enabled(is_enabled);
+    }
+    // Lets the neural verifier settle octave doubts. Its answers arrive asynchronously, so they
+    // are the one input that host timing can influence. Call while no audio runs, after both were
+    // prepared; nullptr disconnects. The channel must outlive the connection.
+    void connect_verifier(PitchVerifierChannel* verifier) noexcept;
+
     // Calls on_frame(const PitchEpochFrame&) for every completed hop.
     template <typename OnFrame>
     void process(std::span<const float> input, OnFrame&& on_frame) noexcept AURA_RT_SAFE {
@@ -63,6 +74,8 @@ class PitchEpochTracker {
     void clear_state() noexcept AURA_RT_SAFE;
 
     core::SidechainDecimator decimator_;
+    BleedSuppressor suppressor_;
+    PitchVerifierChannel* verifier_ = nullptr;
     NsdfPitchDetector pitch_detector_;
     ZffEpochDetector epoch_detector_;
     PhonationClassifier classifier_;

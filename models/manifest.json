@@ -10,7 +10,7 @@
   "models": [
     {
       "id": "AuraBleedSidechain-RT",
-      "engine": "RTNeural-Highway-SIMD",
+      "engine": "Highway-SIMD",
       "target_params": 84000,
       "status": "trained",
       "params": 81400,
@@ -306,7 +306,7 @@
     },
     {
       "id": "AuraPitchVerifier-RT",
-      "engine": "RTNeural-Highway-SIMD",
+      "engine": "Highway-SIMD",
       "target_params": 92000,
       "status": "trained",
       "params": 89932,

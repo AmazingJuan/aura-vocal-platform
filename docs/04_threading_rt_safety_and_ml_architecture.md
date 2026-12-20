@@ -86,13 +86,13 @@ Every function reachable from `RealTimeVocalEngine::process()` or `ARAPlaybackRe
 - **Purpose**: Cleans *only* the $16\text{ kHz}$ pitch-analysis sidechain stream when `sidechain_bleed_filter == true`; **never touches the output audio signal path**.
 - **Architecture**: Causal 32-band ERB-scale Complex/Magnitude Masking Micro-GRU + Depthwise Separable Conv1D (`128 samples` = $8\text{ ms}$ window, $32\text{ samples}$ = $2\text{ ms}$ hop).
 - **Footprint**: `84,000` parameters (`FP16` weights / `FP32` SIMD activations = `168 KB` fits entirely inside L2 CPU cache!).
-- **Execution Time**: `~18 µs` per $2\text{ ms}$ hop on single M2 / Ryzen 5600X core via Highway SIMD.
+- **Execution Time**: `~18 µs` per $2\text{ ms}$ hop on single M2 / Ryzen 5600X core via Highway SIMD. The gains are applied as a minimum-phase filter without block delay (`ADR-010`).
 
 #### Model M2: `AuraPitchVerifier-RT` (Asynchronous Octave & Voicing Verifier)
 - **Purpose**: Eliminates octave/fifth errors and voiced/unvoiced chatter in noisy or raspy singing without adding latency to the audio buffer.
 - **Architecture**: Hybrid SwiftF0/PESTO-inspired pruned-band Log-Spectrogram + CQT-Toeplitz 2D Depthwise-Separable CNN (`46 Hz – 2100 Hz`, 360 pitch bins @ 20-cent spacing + 4 phonation class heads: `Silence`, `Unvoiced`, `Modal`, `VocalFryM0`).
 - **Footprint**: `92,000` parameters (`~368 KB` FP32).
-- **Execution**: Runs every $8\text{ ms}$ on the `RT Neural Verifier Worker` (`~55 µs` inference), posting `(f0_prior_hz, voicing_prob, octave_probs)` via `SeqLock` to guide the causal AR-NSDF lag-selection prior.
+- **Execution**: Runs every $8\text{ ms}$ on the `RT Neural Verifier Worker` (`~55 µs` inference), posting `(f0_prior_hz, voicing_prob, octave_probs)` via `SeqLock` to guide the causal NSDF lag selection. The prior only chooses between measured peaks (`ADR-010`).
 
 #### Model M3: `AuraPitchCRF-Offline` (ARA2 Bidirectional Pitch & Note Segmenter)
 - **Purpose**: Studio-grade offline pitch curve and automatic phoneme/note-blob boundary segmentation.
