@@ -14,8 +14,14 @@ if(AURA_BUILD_PYTHON_BINDINGS)
   find_package(nanobind CONFIG REQUIRED)
 
   set(AURA_PYTHON_DIR ${CMAKE_BINARY_DIR}/python)
-  nanobind_add_module(aura_py NB_STATIC NB_SUPPRESS_WARNINGS native/bindings.cpp)
-  target_link_libraries(aura_py PRIVATE aura_core aura_research aura_warnings)
+  nanobind_add_module(
+    aura_py
+    NB_STATIC
+    NB_SUPPRESS_WARNINGS
+    native/analysis_bindings.cpp
+    native/bindings.cpp
+  )
+  target_link_libraries(aura_py PRIVATE aura_analysis aura_research aura_warnings)
   set_target_properties(aura_py PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${AURA_PYTHON_DIR})
   nanobind_add_stub(
     aura_py_stub

@@ -79,3 +79,20 @@ These Architecture Decision Records lock the foundational strategic and technica
   - Strong aspiration on a breathy /u/ near $45\text{ Hz}$ can be mistaken for fry.
   - Slides of about $60\text{ ms}$ still leak up to $27\text{ cents}$ into the vibrato.
   - The spectral centroid rule of §1.2.B is not used. `S04` and `S09` recordings do not exist yet; all figures are synthetic.
+
+## ADR-010: Minimum-Phase Sidechain Mask and Advisory Neural Prior
+- **Status**: **LOCKED**
+- **Decision** (details `docs/04` §3.2 M1–M2):
+  1. `AuraBleedSidechain-RT` returns 32 band gains per $2\text{ ms}$ hop. They act on the **next** hop as a 64-tap **minimum-phase** filter, sample by sample, so the sidechain gains no block delay. Pitch and epoch detection both read the filtered signal. The output audio never passes through it.
+  2. `AuraPitchVerifier-RT` hears the **unfiltered** sidechain, as in training. One polling worker ($2\text{ ms}$ period) serves all instances, because waking a thread from the audio thread takes a system call.
+  3. The prior is **advisory**: it may only choose between peaks that the NSDF measured itself, within four semitones of the prior and at most $0.3$ below the highest peak. It never creates a pitch and never mutes one. Its weight decays with $\tau = 25\text{ ms}$ once it is older than $46\text{ ms}$, the age that a worker in good health delivers.
+  4. Both networks run on our own Highway kernels instead of RTNeural. The weights are compiled into the library, and the build stops if a file differs from its SHA-256 in `models/manifest.json`.
+- **Rationale**:
+  - Gate of Issue `#9` on singers, drum packs and rooms held out of training, at $+5\text{ dB}$: gross pitch errors fall from $12.0\,\%$ to $3.5\,\%$ ($-71\,\%$), and voiced recall rises by $5.8$ points.
+  - Complete C++ tracker on a smaller held-out sample at $48\text{ kHz}$, $+5\text{ dB}$: $7.6\,\%$ alone, $2.05\,\%$ with the mask, $2.02\,\%$ with mask and verifier; voicing errors $11.5\,\%$, $2.6\,\%$ and $2.2\,\%$.
+  - On synthetic voices under synthetic drums at $+5\text{ dB}$, $62\,\%$ of the glottal closures are found in the filtered signal and $49\,\%$ in the unfiltered one.
+- **Limits**:
+  - The reference pitch comes from our own detector on the clean take, checked against published curves. Recordings with EGG do not exist yet.
+  - With the verifier connected, output depends on when its answers arrive. Block-size invariance is guaranteed without it. With host blocks well above $46\text{ ms}$ the prior has little influence.
+  - The verifier needs $139\text{ µs}$ per $8\text{ ms}$ on an i7-1185G7, not the planned $55\text{ µs}$. The bleed network needs $2.6\text{ µs}$ per $2\text{ ms}$.
+  - The plugin layer still has to raise the worker's thread priority (`docs/04` §1.1).

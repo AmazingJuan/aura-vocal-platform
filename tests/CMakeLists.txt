@@ -10,6 +10,7 @@ target_link_libraries(
 
 add_executable(
   aura_core_tests
+  core/test_neural_kernels.cpp
   core/test_output_circuit_breaker.cpp
   core/test_preallocated_arena.cpp
   core/test_real_fft.cpp
@@ -29,8 +30,11 @@ gtest_discover_tests(aura_core_tests TEST_PREFIX "aura." DISCOVERY_MODE PRE_TEST
 add_executable(
   aura_analysis_tests
   analysis/test_burg_ar_model.cpp
+  analysis/test_bleed_suppressor.cpp
+  analysis/test_neural_features.cpp
   analysis/test_phonation_classifier.cpp
   analysis/test_pitch_epoch_tracker.cpp
+  analysis/test_pitch_verifier.cpp
   analysis/test_vibrato_ekf.cpp
 )
 target_link_libraries(
