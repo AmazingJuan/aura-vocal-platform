@@ -37,3 +37,14 @@ These Architecture Decision Records lock the foundational strategic and technica
 ## ADR-006: Zero-Shift Bit-Transparency Law
 - **Status**: **LOCKED**
 - **Decision**: Pure end-to-end neural/parametric vocoders (WORLD, NSF-HiFiGAN, SiFi-GAN, raw DDSP) are **banned from replacing the full-band primary vocal signal**. At `0 cents` pitch shift and `0 st` formant shift, Engine B copies unedited regions bit-for-bit (`< -130 dBFS` null residual) and Engine A phase-locks back onto its integer delay line (`< -120 dBFS` Studio / `< -110 dBFS` Live).
+
+## ADR-007: 16 kHz Analysis Sidechain with a 5.3 kHz Clean Band
+- **Status**: **LOCKED**
+- **Decision**: The analysis sidechain of Engine A runs at **$16\text{ kHz}$** for all real-time pitch, epoch and neural features (Issues `#7`–`#9`). Its guaranteed clean band is **$0\text{--}5.3\text{ kHz}$**, replacing the earlier $7.5\text{ kHz}$ figure in `docs/03` §1.1.
+- **Contract**, at every supported host rate and in every polyphase branch of `SidechainDecimator`:
+  - Group delay $< 0.35\text{ ms}$, exactly linear phase.
+  - Passband ripple $\le 0.1\text{ dB}$ up to $5.3\text{ kHz}$.
+  - Rejection $\ge 60\text{ dB}$ from $10.7\text{ kHz} = 16 - 5.3\text{ kHz}$, so cymbal and sibilant energy above that edge cannot alias into the clean band.
+  - $5.3\text{--}8\text{ kHz}$ is a transition region: attenuated, possibly aliased, and not to be used as a feature.
+- **Rationale**: A linear-phase filter with less than $0.35\text{ ms}$ of delay spans less than $0.7\text{ ms}$, and the time-bandwidth limit of that span makes a $7.5\text{ kHz}$ passband at a $16\text{ kHz}$ output rate impossible at $60\text{ dB}$ rejection. The $5.3\text{ kHz}$ band covers $F_0 \le 2.1\text{ kHz}$ and $F_1\text{--}F_4$.
+- **Alternative rejected**: A $24\text{ kHz}$ sidechain would reach $7.5\text{ kHz}$ within the same delay, at roughly $1.5\times$ the analysis and inference cost and with changed neural model specifications. Revisit only if the voicing features of Issue `#9` prove to need content above $5.3\text{ kHz}$, and before its models are trained.

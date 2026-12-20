@@ -5,10 +5,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <cstddef>
 #include <gtest/gtest.h>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <span>
 #include <string>
 #include <vector>
@@ -72,28 +74,69 @@ TEST_P(SidechainDecimatorRates, PassbandIsFlatWithExactLinearPhaseDelay) {
             const double error = static_cast<double>(output[m]) - ideal;
             error_energy += error * error;
         }
-        // Relative to the sine's own power; bounds gain ripple and any delay error together.
+        // Relative to the sine's own power; bounds gain ripple and any delay error together. A
+        // ripple of 0.065 dB at the band edge alone amounts to -42.5 dB.
         const double error_db = rms_db(2.0 * error_energy, output.size() - kSettledOutputs);
         worst_error_db = std::max(worst_error_db, error_db);
-        EXPECT_LE(error_db, -55.0) << frequency_hz << " Hz";
+        EXPECT_LE(error_db, -40.0) << frequency_hz << " Hz";
     }
     RecordProperty("worst_passband_error_db", std::to_string(worst_error_db));
 }
 
-TEST_P(SidechainDecimatorRates, StopbandIsRejected) {
-    double worst_db = -300.0;
-    for (double frequency_hz = SidechainDecimator::kStopbandEdgeHz;
-         frequency_hz < 0.5 * spec.sample_rate_hz; frequency_hz += 613.0) {
-        const std::vector<float> output = render(sine(frequency_hz));
-        double energy = 0.0;
-        for (std::size_t m = kSettledOutputs; m < output.size(); ++m) {
-            energy += static_cast<double>(output[m]) * static_cast<double>(output[m]);
+// Output m weighs the inputs with polyphase branch (m * M) mod L. Unit impulses recover every
+// branch, so its response can be evaluated directly instead of being averaged over all branches.
+TEST_P(SidechainDecimatorRates, EveryPolyphaseBranchRejectsTheStopband) {
+    const auto rate = static_cast<std::size_t>(spec.sample_rate_hz);
+    const std::size_t divisor = std::gcd(rate, std::size_t{SidechainDecimator::kOutputRateHz});
+    const std::size_t num_branches = SidechainDecimator::kOutputRateHz / divisor;
+    const std::size_t decimation = rate / divisor;
+    constexpr std::size_t kMaxTaps = 144;
+    std::vector<std::vector<double>> branches(num_branches, std::vector<double>(kMaxTaps));
+    // num_branches consecutive outputs visit every branch once and span `decimation` inputs.
+    std::vector<float> input(kMaxTaps + 2 * decimation);
+    for (std::size_t offset = 0; offset < kMaxTaps; ++offset) {
+        // Impulses kMaxTaps apart: exactly one of them lies within the reach of each output.
+        for (std::size_t position = 0; position < input.size(); ++position) {
+            input[position] = position % kMaxTaps == offset ? 1.0F : 0.0F;
         }
-        const double level_db = rms_db(2.0 * energy, output.size() - kSettledOutputs);
-        worst_db = std::max(worst_db, level_db);
-        EXPECT_LE(level_db, -55.0) << frequency_hz << " Hz";
+        const std::vector<float> output = render(input);
+        for (std::size_t m = 0; m < output.size(); ++m) {
+            const std::size_t newest = m * decimation / num_branches;
+            if (newest >= kMaxTaps) {
+                const std::size_t tap = (newest - offset) % kMaxTaps;
+                branches[m * decimation % num_branches][tap] = static_cast<double>(output[m]);
+            }
+        }
     }
-    RecordProperty("worst_stopband_db", std::to_string(worst_db));
+
+    double worst_stopband = 0.0;
+    double worst_ripple_db = 0.0;
+    for (double frequency_hz = 0.0; frequency_hz <= 0.5 * spec.sample_rate_hz;
+         frequency_hz += 50.0) {
+        const bool in_passband = frequency_hz <= SidechainDecimator::kPassbandEdgeHz;
+        if (!in_passband && frequency_hz < SidechainDecimator::kStopbandEdgeHz) {
+            continue;
+        }
+        const std::complex<double> step =
+            std::polar(1.0, -2.0 * std::numbers::pi * frequency_hz / spec.sample_rate_hz);
+        for (const std::vector<double>& branch : branches) {
+            std::complex<double> response = 0.0;
+            for (std::size_t k = kMaxTaps; k-- > 0;) {
+                response = response * step + branch[k];
+            }
+            const double magnitude = std::abs(response);
+            if (in_passband) {
+                worst_ripple_db = std::max(worst_ripple_db, std::abs(20.0 * std::log10(magnitude)));
+            } else {
+                worst_stopband = std::max(worst_stopband, magnitude);
+            }
+        }
+    }
+    const double worst_stopband_db = 20.0 * std::log10(worst_stopband);
+    RecordProperty("worst_branch_stopband_db", std::to_string(worst_stopband_db));
+    RecordProperty("passband_ripple_db", std::to_string(worst_ripple_db));
+    EXPECT_LE(worst_stopband_db, -SidechainDecimator::kStopbandRejectionDb);
+    EXPECT_LE(worst_ripple_db, 0.1);
 }
 
 TEST_P(SidechainDecimatorRates, OutputIsBitIdenticalForAnyHostBlocking) {

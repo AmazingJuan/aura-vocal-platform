@@ -12,13 +12,13 @@ namespace aura::core {
 // 44.1 kHz), so output sample m sits at precisely m / 16000 s plus the group delay.
 //
 // The group delay budget (< 0.35 ms) caps the impulse response at under 0.7 ms, and that bounds
-// selectivity: a Kaiser design with 60 dB rejection needs a 5.3 kHz wide transition, centred here
-// on the 8 kHz Nyquist frequency. Content up to kPassbandEdgeHz is flat and alias-free, which
-// covers F0 (<= 2.1 kHz) with its leading harmonics; 5.3..8 kHz is attenuated and can hold aliases.
+// selectivity (ADR-007). Content up to kPassbandEdgeHz is flat, and everything that would fold into
+// that band, i.e. from kStopbandEdgeHz = 16 kHz - 5.3 kHz upwards, is rejected by at least
+// kStopbandRejectionDb in every polyphase branch. 5.3..8 kHz is attenuated and can hold aliases.
 class SidechainDecimator {
   public:
     static constexpr uint32_t kOutputRateHz = 16000;
-    static constexpr double kGroupDelayMs = 0.34;
+    static constexpr double kGroupDelayMs = 0.345;
     static constexpr double kStopbandRejectionDb = 60.0;
     static constexpr double kPassbandEdgeHz = 5300.0;
     static constexpr double kStopbandEdgeHz = 10700.0;
