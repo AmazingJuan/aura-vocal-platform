@@ -107,3 +107,25 @@ These Architecture Decision Records lock the foundational strategic and technica
 - **Rationale** (numpy prototype, steady LF vowels at $48\text{ kHz}$, $110\text{--}883\text{ Hz}$): under a pitch shift the untouched air keeps the original harmonics. Measured over the full band it contributes $-51$ to $-58\text{ dB}$ on its own, so no synthesizer could meet $-72\text{ dB}$.
 - **Alternative rejected**: transposing the full band would meet the original wording, but would lose the microphone's original air whenever a correction is active.
 - **Limits**: the figure says nothing about how the original air sounds next to a transposed voice. That is left to the listening tests.
+
+---
+
+## ADR-012: Waveform-Locked Pitch Marks and Refitted Formant Warping
+- **Status**: **PROPOSED** (Issue `#11`)
+- **Decision** (refines `docs/03` §1.2.D and Risk `R-02`):
+  1. **Pitch marks** are spaced by a period measured on the host-rate waveform: least squares between neighbouring cycles, started from the NSDF period. Detected closures only place the marks within the period, below $280\text{ Hz}$ and outside a dead zone of $0.15$ periods.
+  2. **Tract model**: autocorrelation of a Hann segment of whole periods ($\ge 20\text{ ms}$) that ends on a pitch mark, with a Gaussian lag window of $\max(40\text{ Hz}, 0.5 F_0)$. The lag window takes the place of the comb weighting in §1.2.D. Reflection coefficients are averaged over $20\text{ ms}$, weighted by energy.
+  3. **Formant shift**: the envelope is sampled along the bilinear all-pass frequency curve and refitted as an all-pole filter in direct form. Lowering formants by a factor $r$ raises the order to $P / r$, at most $128$.
+  4. **Low confidence** ($< 0.55$): the same grains are taken from the waveform instead of the residual, with the period held. Both sources share their marks, so the crossfade is coherent.
+  5. **Return to the delay line**: at neutral settings the output marks slide onto the input marks by at most $1\,\%$ of a period each. Once they coincide, the shifted signal fades into the delayed input.
+- **Rationale** (C++, real tracker in the loop, steady band-limited vowels /a i u/, $82\text{--}883\text{ Hz}$, $\pm 2\text{ st}$):
+  - THD+N is at most $-80\text{ dB}$ at $44.1\text{ kHz}$ and $-82\text{ dB}$ at $48\text{ kHz}$ (Live and Studio), $-86\text{ dB}$ at $96$ and $192\text{ kHz}$ (Studio).
+  - $0.01\text{ samples}$ of mark jitter already cost about $-60\text{ dB}$, and detected closures jitter by whole samples.
+  - An order-48 refit misses formants lowered by an octave by $4\text{ dB}$ rms; order 96 by $0.03\text{ dB}$. A filter built from 48 all-passes would be exact, but took $132\text{ ns}$ per sample.
+- **Cost** (i7-1185G7, $48\text{ kHz}$, 64-sample blocks, synthesizer only): $0.8\,\%$ of one core, $1.04\,\%$ with moved formants. The tracker adds $0.41\,\%$ (Universal, bleed filter off), which stays below the $1.5\,\%$ budget. At $192\text{ kHz}$ the synthesizer needs $3.0\text{--}3.6\,\%$.
+- **Limits**:
+  - Pitch and formants moved together reach only $-67\text{ to }-76\text{ dB}$ THD+N.
+  - At $192\text{ kHz}$ a formant lowered by an octave lands up to $4\,\%$ off.
+  - Returning to bit-exact output takes up to 50 periods after a shift ends.
+  - The tracker rarely reports voice below a confidence of $0.6$, so strongly distorted voice mostly takes the dry bypass instead of the fallback.
+  - The THD+N measurement does not see modulation within $10\text{ Hz}$ of a harmonic. All figures are synthetic: no `S09` recordings and no listening tests yet.

@@ -47,7 +47,8 @@ std::size_t history_size(std::size_t window, std::size_t max_pending) noexcept {
 
 std::size_t NsdfPitchDetector::required_arena_bytes(LatencyProfile profile) noexcept {
     const std::size_t window = max_lag(profile);
-    return NewestFirstHistory<float>::required_arena_bytes(history_size(window, kMaxPending)) +
+    return core::NewestFirstHistory<float>::required_arena_bytes(
+               history_size(window, kMaxPending)) +
            2 * core::PreallocatedArena::span_bytes<double>(window + kExtraLags);
 }
 

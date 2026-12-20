@@ -1,7 +1,7 @@
 #pragma once
 #include "aura/analysis/burg_ar_model.hpp"
 #include "aura/analysis/latency_profile.hpp"
-#include "aura/analysis/newest_first_history.hpp"
+#include "aura/core/newest_first_history.hpp"
 #include "aura/core/types.hpp"
 
 #include <array>
@@ -42,7 +42,7 @@ class ZffEpochDetector {
         double y2 = 0.0;
     };
     struct Trend {
-        NewestFirstHistory<double> history;
+        core::NewestFirstHistory<double> history;
         double sum = 0.0;
     };
     struct Search {
@@ -60,8 +60,8 @@ class ZffEpochDetector {
     void examine(std::size_t age) noexcept AURA_RT_SAFE;
     [[nodiscard]] std::optional<GlottalEpoch> finish_search() noexcept AURA_RT_SAFE;
 
-    NewestFirstHistory<float> input_;
-    NewestFirstHistory<double> residual_;
+    core::NewestFirstHistory<float> input_;
+    core::NewestFirstHistory<double> residual_;
     std::array<Resonator, 2> resonators_{};
     std::array<Trend, 2> trends_{};
     BurgArModel model_;

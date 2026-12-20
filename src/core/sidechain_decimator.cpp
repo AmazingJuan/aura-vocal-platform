@@ -1,10 +1,10 @@
 #include "aura/core/sidechain_decimator.hpp"
 
 #include "aura/core/simd_kernels.hpp"
+#include "core/detail/kaiser.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <numeric>
 
 namespace aura::core {
@@ -33,18 +33,6 @@ Geometry geometry_for(const StreamSpec& spec) noexcept {
             (num_taps + kStrideMultiple - 1) / kStrideMultiple * kStrideMultiple};
 }
 
-// Modified Bessel function of the first kind, order zero, by its power series.
-double bessel_i0(double x) noexcept {
-    double term = 1.0;
-    double sum = 1.0;
-    for (int k = 1; term > 1.0e-17 * sum; ++k) {
-        const double ratio = x / (2.0 * k);
-        term *= ratio * ratio;
-        sum += term;
-    }
-    return sum;
-}
-
 // Kaiser-windowed sinc centred on the group delay; zero outside [0, kSpanSec].
 double impulse_response(double time_sec) noexcept {
     const double beta = 0.1102 * (kDesignAttenuationDb - 8.7);
@@ -53,9 +41,7 @@ double impulse_response(double time_sec) noexcept {
     if (std::abs(position) > 1.0) {
         return 0.0;
     }
-    const double window = bessel_i0(beta * std::sqrt(1.0 - position * position)) / bessel_i0(beta);
-    const double angle = 2.0 * std::numbers::pi * kCutoffHz * offset_sec;
-    return window * (std::abs(angle) < 1.0e-9 ? 1.0 : std::sin(angle) / angle);
+    return detail::kaiser(position, beta) * detail::sinc(2.0 * kCutoffHz * offset_sec);
 }
 
 } // namespace

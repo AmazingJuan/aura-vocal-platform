@@ -46,6 +46,7 @@ $$z_k = c_k + v_k + \eta_k, \qquad \text{Var}(\eta_k) = \sigma_0^2 / \max(\text{
 
 #### D. Glottal Source-Filter LP-PSOLA + Sub-Band Formant Warping
 The band above the crossover is never transposed, and THD+N is measured below it (`ADR-011`).
+Pitch marks, the tract model, the formant refit and the low-confidence fallback are detailed in `ADR-012`. The implementation is `GlottalPsola` in `aura/synthesis/glottal_psola.hpp`.
 
 1. **Pitch-Adaptive Weighted Linear Prediction (WLP) Inverse Filtering**:
    To avoid LPC locking onto soprano harmonics, autocorrelation lags are weighted by an attenuated short-time pitch-lag comb window before Levinson-Durbin recursion of order $P = \text{clamp}(\lfloor f_s / 1000 \rfloor + 4, 14, 48)$ (operating on the $< 12\text{ kHz}$ vocal-tract band via a complementary linear-phase Linkwitz-Riley / FIR crossover at $11\text{ kHz}$, keeping $> 11\text{ kHz}$ air phase-coherent!).

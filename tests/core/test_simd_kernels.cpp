@@ -83,4 +83,24 @@ TEST(SimdKernels, SlidAutocorrelationMatchesADirectSum) {
     }
 }
 
+TEST(SimdKernels, AutocorrelationMatchesADirectSum) {
+    aura::core::initialize_simd_dispatch();
+    constexpr std::size_t kCount = 45;
+    for (const std::size_t num_lags : {1U, 7U, 8U, 31U, 49U}) {
+        const auto noise = aura::test::white_noise(kCount + num_lags - 1, 15);
+        const std::vector<double> x(noise.begin(), noise.end());
+        std::vector<double> lags(num_lags, 1.0e9); // Must be overwritten
+        aura::core::autocorrelation(lags, x.data(), kCount);
+        for (std::size_t lag = 0; lag < num_lags; ++lag) {
+            double direct = 0.0;
+            for (std::size_t i = 0; i < kCount; ++i) {
+                direct += x[i] * x[i + lag];
+            }
+            ASSERT_NEAR(lags[lag], direct, 1.0e-13) << num_lags << " " << lag;
+            ASSERT_NEAR(aura::core::dot_product_f64(x.data(), x.data() + lag, kCount), direct,
+                        1.0e-13);
+        }
+    }
+}
+
 } // namespace

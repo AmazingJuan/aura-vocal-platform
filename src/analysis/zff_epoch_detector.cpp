@@ -31,10 +31,10 @@ std::size_t max_period(LatencyProfile profile) noexcept {
 
 std::size_t ZffEpochDetector::required_arena_bytes(LatencyProfile profile) noexcept {
     const std::size_t period = max_period(profile);
-    return NewestFirstHistory<float>::required_arena_bytes(kMaxModelWindow) +
-           NewestFirstHistory<double>::required_arena_bytes(
+    return core::NewestFirstHistory<float>::required_arena_bytes(kMaxModelWindow) +
+           core::NewestFirstHistory<double>::required_arena_bytes(
                PhonationClassifier::required_history(period)) +
-           2 * NewestFirstHistory<double>::required_arena_bytes(period + 4) +
+           2 * core::NewestFirstHistory<double>::required_arena_bytes(period + 4) +
            BurgArModel::required_arena_bytes(kMaxModelWindow);
 }
 
