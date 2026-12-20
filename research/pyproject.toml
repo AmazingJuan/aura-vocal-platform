@@ -1,0 +1,24 @@
+[project]
+name = "aura-lab"
+version = "0.1.0"
+description = "AURA vocal benchmark laboratory"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers"
+filterwarnings = ["error"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["aura_lab", "tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "PT", "RET", "SIM", "NPY", "RUF"]

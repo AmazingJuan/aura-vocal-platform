@@ -53,6 +53,16 @@
         "AURA_BUILD_TESTS": "ON",
         "AURA_ENABLE_RTSAN": "ON"
       }
+    },
+    {
+      "name": "python",
+      "displayName": "Release + nanobind Research Bridge",
+      "binaryDir": "${sourceDir}/build/python",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "AURA_BUILD_TESTS": "ON",
+        "AURA_BUILD_PYTHON_BINDINGS": "ON"
+      }
     }
   ],
   "testPresets": [
@@ -87,6 +97,13 @@
     {
       "name": "rtsan",
       "configurePreset": "rtsan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "python",
+      "configurePreset": "python",
       "output": {
         "outputOnFailure": true
       }

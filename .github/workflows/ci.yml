@@ -74,3 +74,27 @@ jobs:
 
       - name: Run CTest Verification Suite
         run: ctest --test-dir build/${{ matrix.preset }} -C Release --output-on-failure
+
+  research-python:
+    name: Linux Python 3.12 Research Bridge
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned research tools
+        run: python -m pip install -r research/requirements-dev.txt
+
+      - name: Configure, build and test
+        env:
+          CC: clang
+          CXX: clang++
+        run: |
+          cmake --preset python -DPython_EXECUTABLE="$(which python)"
+          cmake --build build/python --parallel
+          ctest --test-dir build/python --output-on-failure
