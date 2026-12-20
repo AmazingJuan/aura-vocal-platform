@@ -1,6 +1,8 @@
 #pragma once
 #include "aura/analysis/latency_profile.hpp"
 #include "aura/analysis/nsdf_pitch_detector.hpp"
+#include "aura/analysis/phonation_classifier.hpp"
+#include "aura/analysis/vibrato_ekf.hpp"
 #include "aura/analysis/zff_epoch_detector.hpp"
 #include "aura/core/sidechain_decimator.hpp"
 #include "aura/core/types.hpp"
@@ -15,12 +17,15 @@ namespace aura::analysis {
 
 struct PitchEpochFrame {
     double time_sec = 0.0; // Host time of the newest sample the frame has seen
-    PitchEstimate pitch;
+    PitchEstimate pitch;   // Modal pitch, also in vocal fry
+    Phonation phonation;
+    VibratoState vibrato; // In cents relative to A4 = 440 Hz; held through unvoiced hops
     std::optional<double> epoch_time_sec; // Latest closure confirmed during this hop, host time
     double epoch_amplitude = 0.0;
 };
 
-// Host-rate audio in, one pitch and glottal epoch frame per 0.5 ms out, for any host block size.
+// Host-rate audio in, one pitch, phonation and glottal epoch frame per 0.5 ms out, for any host
+// block size.
 class PitchEpochTracker {
   public:
     static constexpr std::size_t kHopSamples = core::SidechainDecimator::kOutputRateHz / 2000;
@@ -54,14 +59,20 @@ class PitchEpochTracker {
     [[nodiscard]] std::size_t decimate(std::span<const float> input) noexcept AURA_RT_SAFE;
     // Consumes one 16 kHz sample; returns true when it completes a hop.
     [[nodiscard]] bool advance(float sample) noexcept AURA_RT_SAFE;
+    void complete_hop() noexcept AURA_RT_SAFE;
+    void clear_state() noexcept AURA_RT_SAFE;
 
     core::SidechainDecimator decimator_;
     NsdfPitchDetector pitch_detector_;
     ZffEpochDetector epoch_detector_;
+    PhonationClassifier classifier_;
+    VibratoEkf vibrato_filter_;
     std::span<float> sanitized_;
     std::span<float> sidechain_;
     PitchEpochFrame frame_;
     int64_t samples_seen_ = 0;
+    double hop_energy_ = 0.0;
+    int unvoiced_hops_ = 0;
     bool is_ready_ = false;
 };
 

@@ -1,5 +1,6 @@
 #include "aura/analysis/zff_epoch_detector.hpp"
 
+#include "aura/analysis/phonation_classifier.hpp"
 #include "aura/core/sidechain_decimator.hpp"
 
 #include <algorithm>
@@ -31,7 +32,9 @@ std::size_t max_period(LatencyProfile profile) noexcept {
 std::size_t ZffEpochDetector::required_arena_bytes(LatencyProfile profile) noexcept {
     const std::size_t period = max_period(profile);
     return NewestFirstHistory<float>::required_arena_bytes(kMaxModelWindow) +
-           3 * NewestFirstHistory<double>::required_arena_bytes(period + 4) +
+           NewestFirstHistory<double>::required_arena_bytes(
+               PhonationClassifier::required_history(period)) +
+           2 * NewestFirstHistory<double>::required_arena_bytes(period + 4) +
            BurgArModel::required_arena_bytes(kMaxModelWindow);
 }
 
@@ -39,7 +42,7 @@ bool ZffEpochDetector::prepare(LatencyProfile profile, core::PreallocatedArena& 
     max_period_ = max_period(profile);
     pole_radius_ = std::exp(-kPoleDecayPerSec / kRateHz);
     bool ok = input_.prepare(kMaxModelWindow, arena);
-    ok = residual_.prepare(max_period_ + 4, arena) && ok;
+    ok = residual_.prepare(PhonationClassifier::required_history(max_period_), arena) && ok;
     for (Trend& trend : trends_) {
         ok = trend.history.prepare(max_period_ + 4, arena) && ok;
     }
