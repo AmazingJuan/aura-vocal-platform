@@ -111,7 +111,7 @@ These Architecture Decision Records lock the foundational strategic and technica
 ---
 
 ## ADR-012: Waveform-Locked Pitch Marks and Refitted Formant Warping
-- **Status**: **PROPOSED** (Issue `#11`)
+- **Status**: **LOCKED**
 - **Decision** (refines `docs/03` §1.2.D and Risk `R-02`):
   1. **Pitch marks** are spaced by a period measured on the host-rate waveform: least squares between neighbouring cycles, started from the NSDF period. Detected closures only place the marks within the period, below $280\text{ Hz}$ and outside a dead zone of $0.15$ periods.
   2. **Tract model**: autocorrelation of a Hann segment of whole periods ($\ge 20\text{ ms}$) that ends on a pitch mark, with a Gaussian lag window of $\max(40\text{ Hz}, 0.5 F_0)$. The lag window takes the place of the comb weighting in §1.2.D. Reflection coefficients are averaged over $20\text{ ms}$, weighted by energy.
