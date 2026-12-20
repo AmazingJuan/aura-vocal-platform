@@ -12,7 +12,7 @@ body:
         - "Layer 2: aura_analysis (Pitch, GCI, EKF Vibrato, Formants, STN)"
         - "Layer 3: aura_synthesis (Glottal LP-PSOLA, aQHM-RSF, WSOLA, Harmony)"
         - "Layer 4: aura_document_model (CoW Trajectory, Musical Brain, Scala)"
-        - "Layer 5: aura_host / aura_ui (JUCE 8, ARA2, Direct2D/Metal 120Hz)"
+        - "Layer 5: aura_host / aura_ui (JUCE 9, ARA2, Direct2D/Metal 120Hz)"
     validations:
       required: true
   - type: textarea

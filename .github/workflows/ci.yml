@@ -21,7 +21,12 @@ jobs:
             os: ubuntu-24.04
             cc: clang
             cxx: clang++
-            preset: release
+            preset: plugins
+            artifact: AURA-Live-Linux-x64
+            apt: >-
+              libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev
+              libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev
+              libxrandr-dev libxrender-dev xvfb
           - name: Linux Clang C++20 (ASan + UBSan)
             os: ubuntu-24.04
             cc: clang
@@ -42,12 +47,14 @@ jobs:
             os: macos-15
             cc: clang
             cxx: clang++
-            preset: release
+            preset: plugins
+            artifact: AURA-Live-macOS-arm64
           - name: Windows MSVC 2022 x64 (Release)
             os: windows-2022
             cc: cl
             cxx: cl
-            preset: release
+            preset: plugins
+            artifact: AURA-Live-Windows-x64
 
     steps:
       - name: Checkout repository
@@ -74,6 +81,21 @@ jobs:
 
       - name: Run CTest Verification Suite
         run: ctest --test-dir build/${{ matrix.preset }} -C Release --output-on-failure
+
+      - name: Validate plugins (pluginval, clap-validator, auval)
+        if: matrix.artifact != ''
+        shell: bash
+        run: tools/ci/validate_plugins.sh build/${{ matrix.preset }}/dist
+
+      # Kept even if a validator fails, so that the build can be examined
+      - name: Upload plugins, standalone application and command-line tool
+        if: matrix.artifact != '' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/${{ matrix.preset }}/dist
+          if-no-files-found: error
+          retention-days: 30
 
   research-python:
     name: Linux Python 3.12 Research Bridge

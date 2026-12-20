@@ -44,6 +44,8 @@ $$z_k = c_k + v_k + \eta_k, \qquad \text{Var}(\eta_k) = \sigma_0^2 / \max(\text{
   - Setting $\tau_{\text{retune}} = 2\text{ ms}$ and $\beta_{\text{vib}} = 1.0$ snaps the note center to exact equal/custom temperament in $2\text{ ms}$ while preserving **100% of natural vibrato depth and phase** with zero lookahead!
   - Setting $\tau_{\text{retune}} = 0\text{ ms}$ and $\beta_{\text{vib}} = 0.0$ yields instant iconic hard-tuning.
 
+The shift that is applied, the hysteresis of $q$, and the meaning of the retune parameters are defined in `ADR-013`. The implementation is `RetuneLaw` in `aura/synthesis/retune_law.hpp`.
+
 #### D. Glottal Source-Filter LP-PSOLA + Sub-Band Formant Warping
 The band above the crossover is never transposed, and THD+N is measured below it (`ADR-011`).
 Pitch marks, the tract model, the formant refit and the low-confidence fallback are detailed in `ADR-012`. The implementation is `GlottalPsola` in `aura/synthesis/glottal_psola.hpp`.

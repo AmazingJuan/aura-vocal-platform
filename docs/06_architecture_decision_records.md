@@ -17,12 +17,12 @@ These Architecture Decision Records lock the foundational strategic and technica
   3. **`Live Deep Bass` ($F_{0,\min} = 45\text{ Hz}$, $F\#_1$ and up — Basso Profundo)**: **$4.4\text{ ms}$** algorithmic latency ($211\text{ samples}$ @ $48\text{ kHz}$), still safely below the `~6 ms` singer bone-conduction comb-filtering threshold.
 - **Rationale**: Respects the physical Gabor observability limit without penalizing 90% of pop/tenor/female vocalists with bass-register window delays.
 
-## ADR-003: Commercial Plugin Wrapper & UI Stack (JUCE 8 Commercial + Pure C++20 Core)
-- **Status**: **LOCKED**
+## ADR-003: Commercial Plugin Wrapper & UI Stack (JUCE 9 Commercial + Pure C++20 Core)
+- **Status**: **LOCKED** (framework version and licence tier amended by `ADR-014`)
 - **Decision**:
   - `aura_core`, `aura_analysis`, `aura_synthesis`, and `aura_document_model` remain **100% pure ISO C++20 with zero JUCE headers**.
-  - Host integration uses **JUCE 8 (Commercial License)** + `clap-juce-extensions`, targeting **CLAP, VST3, AUv2, Standalone, and ARA2** from day one, plus a built-in **Non-ARA Transfer Cache** fallback for DAWs lacking native ARA2 support; Avid **AAX** wrapper signing joins in Phase 7/9.
-  - Graphics rendering uses JUCE 8 hardware-accelerated **Direct2D (Windows) / Metal & CoreGraphics (macOS)** custom immediate-mode vector timeline canvas at 60/120 FPS (avoiding heavy embedded Chromium/WebView memory bloat across 50 plugin instances).
+  - Host integration uses **JUCE 9 (proprietary licence, `ADR-014`)** + `clap-juce-extensions`, targeting **CLAP, VST3, AUv2, Standalone, and ARA2** from day one, plus a built-in **Non-ARA Transfer Cache** fallback for DAWs lacking native ARA2 support; Avid **AAX** wrapper signing joins in Phase 7/9.
+  - Graphics rendering uses JUCE 9 hardware-accelerated **Direct2D (Windows) / Metal & CoreGraphics (macOS)** custom immediate-mode vector timeline canvas at 60/120 FPS (avoiding heavy embedded Chromium/WebView memory bloat across 50 plugin instances).
 
 ## ADR-004: IP-Clean Monophonic + Multi-Track Stack + Bleed-Isolated Scope for v1.0
 - **Status**: **LOCKED**
@@ -129,3 +129,32 @@ These Architecture Decision Records lock the foundational strategic and technica
   - Returning to bit-exact output takes up to 50 periods after a shift ends.
   - The tracker rarely reports voice below a confidence of $0.6$, so strongly distorted voice mostly takes the dry bypass instead of the fallback.
   - The THD+N measurement does not see modulation within $10\text{ Hz}$ of a harmonic. All figures are synthetic: no `S09` recordings and no listening tests yet.
+
+---
+
+## ADR-013: Retune Law that Adds Only the Correction, and the Engine that Joins It
+- **Status**: **PROPOSED** (locks when the pull request of Issue `#12` is merged)
+- **Decision** (refines `docs/03` §1.2.C and §2.3):
+  1. The shift of a hop is $s = k + (\beta_{\text{vib}} - 1)\,v$, where $k$ follows $q(c) - c$ with the time constant `retune_speed_ms`. It replaces $p^{\text{target}} - z$: the measured pitch $z$ is not needed, so its noise never reaches the sound and an uncorrected voice gets a shift of exactly $0$ (`ADR-006`).
+  2. Carrier and vibrato are evaluated for the **moment the synthesizer is working on**, one audio latency before the newest sample.
+  3. The scale quantizer holds its note until another one is $20\text{ cents}$ nearer.
+  4. **Transition Scoop** lengthens the time constant up to $21\times$ while the carrier moves fast; **Humanize** up to $9\times$ on notes held beyond $0.15\text{ s}$. Both multiply it, so a retune time of $0$ stays instantaneous.
+  5. Vocal fry is not corrected while `protect_vocal_fry` is set, except in Classic Snap. Modern Pop never corrects more slowly than $5\text{ ms}$.
+  6. `RealTimeVocalEngine` takes one or two channels, which share the analysis of their mean. `prepare()` also takes the `LatencyProfile` and returns `bool`. It is the one class of `aura::synthesis` that owns an object of `aura::analysis`.
+- **Results** (synthetic voice, $48\text{ kHz}$, $60\text{ s}$ of one-second notes $30\text{--}35\text{ cents}$ off, vibrato $\pm 40\text{ cents}$): the note centres are $33.2\text{ cents}$ off before and $0.5$ after correction at default settings, with the vibrato intact. Hard snap leaves $0.3\text{ cents}$ and $\pm 5\text{ cents}$ of vibrato.
+- **Cost** (i7-1185G7, one core, mono, $48\text{ kHz}$, command-line tool including file access): $1.47\,\%$ at default settings. Moved formants or the bleed filter raise it to $1.7\,\%$, **above** the $1.5\,\%$ budget. Stereo runs two synthesizers.
+- **Limits**: the slowdown factors were chosen by calculation, not by listening. No recorded voices were used.
+
+---
+
+## ADR-014: JUCE 9 under the Starter Licence (Amends ADR-003)
+- **Status**: **LOCKED** (decided by the project owner on 2026-12-20)
+- **Decision**:
+  1. JUCE **9.0.7** replaces JUCE 8. It is used under the proprietary **JUCE 9 End User Licence Agreement, Starter tier** (`LicenseRef-JUCE-9-Starter`): closed source, for revenue below USD 20k. The AGPL-3.0 alternative is **not** used (`ADR-004`).
+  2. Pinned with it: `clap-juce-extensions` `cacbc07`, whose own CI builds against JUCE 9, and ARA SDK **2.3.0**, the version JUCE 9 requires. `cmake/AuraPluginDependencies.cmake` holds commits and hashes, `cmake/third_party.json` the licences.
+  3. The ARA2 skeleton is a **separate plugin**. Hosts switch an ARA plugin to playing clips, which would bypass the live engine.
+  4. ASIO is offered in the Windows standalone application under Steinberg's proprietary licence; its GPL-3.0 alternative is excluded by `ADR-004`.
+- **Obligations**:
+  - Move to a paid JUCE tier before the revenue limit is exceeded.
+  - Sign Steinberg's ASIO agreement **before publishing** any Windows build, or build with `AURA_ENABLE_ASIO=OFF`.
+- **Limits**: the tier's terms are recorded as stated by the project owner; the text of the agreement was not checked here.

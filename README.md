@@ -13,7 +13,7 @@ All 14 required Software Architecture Deliverables, the 17-topic DSP/ML Research
 2. **[02_prd_and_system_architecture.md](docs/02_prd_and_system_architecture.md)**
    - **Deliverable 1**: Product Requirements Document (PRD).
    - **Section 7**: Measurable Engineering Performance Targets (Real-Time Live, Studio RT, Offline ARA2).
-   - **Section 6**: Technical Stack Evaluation & Justification (C++20, JUCE 8, Highway SIMD, RTNeural vs. ONNX Runtime, CPU vs. GPU analysis).
+   - **Section 6**: Technical Stack Evaluation & Justification (C++20, JUCE 9, Highway SIMD, RTNeural vs. ONNX Runtime, CPU vs. GPU analysis).
    - **Deliverables 2, 4, 5**: System Architecture Document, 5-Layer Module Dependency Graph, and Dual-Engine Audio Processing Data Flows.
 3. **[03_dsp_specification_and_cpp_interfaces.md](docs/03_dsp_specification_and_cpp_interfaces.md)**
    - **Deliverable 3**: Mathematical DSP Architecture Specification (Predictive AR-NSDF + ZFF Glottal Closure Epochs, M0 Fry Period-Doubling Index, Zero-Delay EKF Carrier/Vibrato State-Space Decomposer, Glottal WLP-PSOLA, Fuzzy STN + aQHM-RSF).
@@ -29,8 +29,20 @@ All 14 required Software Architecture Deliverables, the 17-topic DSP/ML Research
    - **Deliverable 13**: 9-Phase Incremental Development Roadmap & MV-Team/Compute Resource Plan.
    - **Deliverable 14**: Technical Risk Register & Fallback Mitigations.
 6. **[06_architecture_decision_records.md](docs/06_architecture_decision_records.md)**
-   - **Locked ADRs (`ADR-001` to `ADR-006`)**: Co-execution C++20/`nanobind` kickoff, pitch-floor adaptive latency profiles (`2.2 ms` / `2.8 ms` / `4.4 ms`), JUCE 8 + pure C++20 core split, IP-clean vocal FTO boundary, CPU-SIMD real-time law, and 0-shift bit-transparency mandate.
+   - **Locked ADRs (`ADR-001` to `ADR-014`)**: Co-execution C++20/`nanobind` kickoff, pitch-floor adaptive latency profiles (`2.2 ms` / `2.8 ms` / `4.4 ms`), JUCE 9 + pure C++20 core split, IP-clean vocal FTO boundary, CPU-SIMD real-time law, and 0-shift bit-transparency mandate.
 7. **[07_commercial_pricing_and_valuation.md](docs/07_commercial_pricing_and_valuation.md)**
    - **Commercial Strategy & M&A Valuation**: Competitor price benchmarking, 3-tier B2C/Pro + Rent-to-Own + OEM Embedded C++ SDK pricing strategy, and realistic music-tech M&A exit valuation multiples.
 8. **[08_coding_standards_and_engineering_rules.md](docs/08_coding_standards_and_engineering_rules.md)** & **[CLAUDE.md](CLAUDE.md)** / **[AGENTS.md](AGENTS.md)**
    - **Repository Coding Constitution**: Strict 5-layer dependency graph, C++20 `-fno-exceptions -fno-rtti` rules, physical unit naming suffixes, `FP64` filter-coefficient hygiene, two-phase `prepare/process` zero-allocation contracts, variable-block determinism, and PR/Issue workflow.
+
+## Building and Trying It
+
+```bash
+cmake --preset plugins && cmake --build build/plugins --config Release --parallel
+```
+
+`build/plugins/dist` then holds AURA Live (VST3, CLAP, standalone application, AU on macOS), the ARA2 skeleton and the command-line tool. Ready-made builds are attached to every CI run as artifacts. On Linux, install the packages named in `.github/workflows/ci.yml` first.
+
+```bash
+aura_cli voice.wav tuned.wav --key A --scale minor --retune-ms 10
+```
