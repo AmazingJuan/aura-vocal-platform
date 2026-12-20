@@ -93,7 +93,7 @@ std::string set_value(std::string_view name, std::string_view value, Options& op
     const std::string bad = "invalid value for " + std::string(name) + ": " + std::string(value);
     double number = 0.0;
     std::size_t index = 0;
-    const auto* const entry = std::ranges::find(kNumbers, name, &Number::name);
+    const auto entry = std::ranges::find(kNumbers, name, &Number::name);
     if (entry != kNumbers.end()) {
         if (!read_number(value, entry->lowest, entry->highest, number)) {
             return bad;
@@ -170,7 +170,7 @@ std::string usage() {
 std::string parse_options(std::span<const std::string_view> arguments, Options& options) {
     for (std::size_t k = 0; k < arguments.size(); ++k) {
         const std::string_view argument = arguments[k];
-        const auto* const flag = std::ranges::find(kFlags, argument, &Flag::name);
+        const auto flag = std::ranges::find(kFlags, argument, &Flag::name);
         if (argument == "--help" || argument == "-h") {
             options.wants_help = true;
             return {};
