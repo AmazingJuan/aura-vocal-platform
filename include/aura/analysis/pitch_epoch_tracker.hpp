@@ -1,0 +1,68 @@
+#pragma once
+#include "aura/analysis/latency_profile.hpp"
+#include "aura/analysis/nsdf_pitch_detector.hpp"
+#include "aura/analysis/zff_epoch_detector.hpp"
+#include "aura/core/sidechain_decimator.hpp"
+#include "aura/core/types.hpp"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+
+namespace aura::analysis {
+
+struct PitchEpochFrame {
+    double time_sec = 0.0; // Host time of the newest sample the frame has seen
+    PitchEstimate pitch;
+    std::optional<double> epoch_time_sec; // Latest closure confirmed during this hop, host time
+    double epoch_amplitude = 0.0;
+};
+
+// Host-rate audio in, one pitch and glottal epoch frame per 0.5 ms out, for any host block size.
+class PitchEpochTracker {
+  public:
+    static constexpr std::size_t kHopSamples = core::SidechainDecimator::kOutputRateHz / 2000;
+
+    [[nodiscard]] std::size_t required_arena_bytes(const core::StreamSpec& spec,
+                                                   LatencyProfile profile) const noexcept;
+    // Returns false, and stays silent, if the arena is too small.
+    [[nodiscard]] bool prepare(const core::StreamSpec& spec, LatencyProfile profile,
+                               core::PreallocatedArena& arena) noexcept;
+    void reset() noexcept AURA_RT_SAFE;
+
+    // Calls on_frame(const PitchEpochFrame&) for every completed hop.
+    template <typename OnFrame>
+    void process(std::span<const float> input, OnFrame&& on_frame) noexcept AURA_RT_SAFE {
+        while (!input.empty() && is_ready_) {
+            const std::size_t count = std::min(input.size(), kChunkFrames);
+            const std::size_t produced = decimate(input.first(count));
+            input = input.subspan(count);
+            for (std::size_t i = 0; i < produced; ++i) {
+                if (advance(sidechain_[i])) {
+                    on_frame(static_cast<const PitchEpochFrame&>(frame_));
+                    frame_.epoch_time_sec.reset();
+                }
+            }
+        }
+    }
+
+  private:
+    static constexpr std::size_t kChunkFrames = 256;
+
+    [[nodiscard]] std::size_t decimate(std::span<const float> input) noexcept AURA_RT_SAFE;
+    // Consumes one 16 kHz sample; returns true when it completes a hop.
+    [[nodiscard]] bool advance(float sample) noexcept AURA_RT_SAFE;
+
+    core::SidechainDecimator decimator_;
+    NsdfPitchDetector pitch_detector_;
+    ZffEpochDetector epoch_detector_;
+    std::span<float> sanitized_;
+    std::span<float> sidechain_;
+    PitchEpochFrame frame_;
+    int64_t samples_seen_ = 0;
+    bool is_ready_ = false;
+};
+
+} // namespace aura::analysis

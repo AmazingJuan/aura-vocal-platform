@@ -48,3 +48,18 @@ These Architecture Decision Records lock the foundational strategic and technica
   - $5.3\text{--}8\text{ kHz}$ is a transition region: attenuated, possibly aliased, and not to be used as a feature.
 - **Rationale**: A linear-phase filter with less than $0.35\text{ ms}$ of delay spans less than $0.7\text{ ms}$, and the time-bandwidth limit of that span makes a $7.5\text{ kHz}$ passband at a $16\text{ kHz}$ output rate impossible at $60\text{ dB}$ rejection. The $5.3\text{ kHz}$ band covers $F_0 \le 2.1\text{ kHz}$ and $F_1\text{--}F_4$.
 - **Alternative rejected**: A $24\text{ kHz}$ sidechain would reach $7.5\text{ kHz}$ within the same delay, at roughly $1.5\times$ the analysis and inference cost and with changed neural model specifications. Revisit only if the voicing features of Issue `#9` prove to need content above $5.3\text{ kHz}$, and before its models are trained.
+
+## ADR-008: Measured-Sample NSDF and Residual-Anchored Epochs (Amends ADR-002)
+- **Status**: **LOCKED**
+- **Decision**: The three latency profiles of `ADR-002` stay unchanged. Within them:
+  1. The NSDF correlates **measured samples only**. The $3.5\text{ ms}$ AR(10) forward extrapolation named in `ADR-002` and `docs/03` §1.2.A is removed.
+  2. The Burg AR(10) model is kept as an **inverse filter**. Glottal closures are read from the pulse of its prediction residual; the zero-frequency filter only selects which pulse belongs to each period.
+- **Rationale** (numpy prototype, LF testbench, steady voices from $45$ to $1600\text{ Hz}$):
+  - Extrapolated samples in the correlation window raised the pitch error to as much as $5.4\text{ cents}$ with the best window tried, above the $2.5\text{ cent}$ limit. Measured samples alone stayed within $0.53\text{ cents}$.
+  - Using the extrapolation only to choose the pitch candidate did not speed up voice onsets: of 28 cases it locked earlier in 6, equally fast in 9 and later in 13.
+  - Zero crossings of the zero-frequency filter alone missed the closure by $1\text{--}106$ samples, depending on pitch and voice quality.
+- **Limits**:
+  - The $\pm 1.5\text{ sample}$ epoch accuracy holds up to $300\text{ Hz}$. Above that the detector can pick a neighbouring residual pulse, so consumers must space their pitch marks by the NSDF period.
+  - An epoch can be confirmed up to $7\text{ ms}$ after the closure at the lowest pitches, which exceeds the audio latency. Pitch marks there must be predicted from earlier epochs.
+  - Aspiration noise on a pressed /u/ above about $1.1\text{ kHz}$ can cause octave errors.
+  - All figures come from synthetic voices; recorded EGG takes do not exist yet.
