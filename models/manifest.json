@@ -1,19 +1,693 @@
 {
   "schema_version": 1,
   "license_policy": "STRICT_PROPRIETARY_CLEAN_WEIGHTS_ONLY",
-  "forbidden_weight_licenses": ["GPL-2.0", "GPL-3.0", "AGPL-3.0", "CC-BY-NC-4.0"],
+  "forbidden_weight_licenses": [
+    "GPL-2.0",
+    "GPL-3.0",
+    "AGPL-3.0",
+    "CC-BY-NC-4.0"
+  ],
   "models": [
     {
       "id": "AuraBleedSidechain-RT",
       "engine": "RTNeural-Highway-SIMD",
       "target_params": 84000,
-      "status": "planned-phase-3"
+      "status": "trained",
+      "params": 81400,
+      "weights": {
+        "file": "models/weights/AuraBleedSidechain-RT.bin",
+        "dtype": "float16",
+        "sha256": "e09c96fe219192db84e53ed3ce7cefe775d48d9ea67fd331467985ae39e6b541",
+        "tensors": [
+          {
+            "name": "conv1.depthwise.weight",
+            "shape": [
+              32,
+              1,
+              5
+            ],
+            "offset": 0
+          },
+          {
+            "name": "conv1.depthwise.bias",
+            "shape": [
+              32
+            ],
+            "offset": 320
+          },
+          {
+            "name": "conv1.pointwise.weight",
+            "shape": [
+              64,
+              32,
+              1
+            ],
+            "offset": 384
+          },
+          {
+            "name": "conv1.pointwise.bias",
+            "shape": [
+              64
+            ],
+            "offset": 4480
+          },
+          {
+            "name": "conv2.depthwise.weight",
+            "shape": [
+              64,
+              1,
+              3
+            ],
+            "offset": 4608
+          },
+          {
+            "name": "conv2.depthwise.bias",
+            "shape": [
+              64
+            ],
+            "offset": 4992
+          },
+          {
+            "name": "conv2.pointwise.weight",
+            "shape": [
+              64,
+              64,
+              1
+            ],
+            "offset": 5120
+          },
+          {
+            "name": "conv2.pointwise.bias",
+            "shape": [
+              64
+            ],
+            "offset": 13312
+          },
+          {
+            "name": "gru.weight_ih_l0",
+            "shape": [
+              372,
+              64
+            ],
+            "offset": 13440
+          },
+          {
+            "name": "gru.weight_hh_l0",
+            "shape": [
+              372,
+              124
+            ],
+            "offset": 61056
+          },
+          {
+            "name": "gru.bias_ih_l0",
+            "shape": [
+              372
+            ],
+            "offset": 153312
+          },
+          {
+            "name": "gru.bias_hh_l0",
+            "shape": [
+              372
+            ],
+            "offset": 154056
+          },
+          {
+            "name": "output.weight",
+            "shape": [
+              32,
+              124
+            ],
+            "offset": 154800
+          },
+          {
+            "name": "output.bias",
+            "shape": [
+              32
+            ],
+            "offset": 162736
+          }
+        ]
+      },
+      "training": {
+        "commit": "587afb9d6bd5fc2d52660fa99434f9a7cb0903cf",
+        "torch": "2.16.0+cu132",
+        "plan": {
+          "steps": 40000,
+          "batch": 48,
+          "samples": 32768,
+          "learning_rate": 0.001,
+          "seed": 9,
+          "warmup": 500,
+          "ema": 0.999,
+          "checkpoint_every": 1000
+        }
+      },
+      "evaluation": {
+        "clean": {
+          "nsdf_alone": {
+            "gpe_pct": 0.7627578314899005,
+            "octave_pct": 0.05203183410411687,
+            "voicing_error_pct": 1.1365195932456191,
+            "voiced_recall_pct": 99.4280987882347
+          },
+          "with_model": {
+            "gpe_pct": 0.8726697364951214,
+            "octave_pct": 0.055671632035305285,
+            "voicing_error_pct": 0.9991302147169052,
+            "voiced_recall_pct": 99.44400314151898
+          },
+          "with_ideal_mask": {
+            "gpe_pct": 0.775286721795363,
+            "octave_pct": 0.052499943669588336,
+            "voicing_error_pct": 0.8208898468409763,
+            "voiced_recall_pct": 99.47890189243252
+          }
+        },
+        "drums_15dB": {
+          "nsdf_alone": {
+            "gpe_pct": 4.6357347201763055,
+            "octave_pct": 1.8181105647650595,
+            "voicing_error_pct": 3.6276035166362517,
+            "voiced_recall_pct": 97.25309241208366
+          },
+          "with_model": {
+            "gpe_pct": 1.7394592808705898,
+            "octave_pct": 0.5492382612779517,
+            "voicing_error_pct": 2.477269846142967,
+            "voiced_recall_pct": 98.51559078007476
+          },
+          "with_ideal_mask": {
+            "gpe_pct": 1.9489900807726068,
+            "octave_pct": 0.6668028727036276,
+            "voicing_error_pct": 2.059001490660284,
+            "voiced_recall_pct": 98.52847355695407
+          }
+        },
+        "drums_5dB": {
+          "nsdf_alone": {
+            "gpe_pct": 12.011780663823918,
+            "octave_pct": 3.6497076067216727,
+            "voicing_error_pct": 10.841485879694881,
+            "voiced_recall_pct": 89.74747572123371
+          },
+          "with_model": {
+            "gpe_pct": 3.46097637209931,
+            "octave_pct": 1.421212641720004,
+            "voicing_error_pct": 5.310464487868703,
+            "voiced_recall_pct": 95.50747081485332
+          },
+          "with_ideal_mask": {
+            "gpe_pct": 3.7343864684139563,
+            "octave_pct": 1.6097118828197212,
+            "voicing_error_pct": 5.376667362569296,
+            "voiced_recall_pct": 95.1577401472367
+          }
+        },
+        "drums_0dB": {
+          "nsdf_alone": {
+            "gpe_pct": 16.53637833035399,
+            "octave_pct": 4.107534708470259,
+            "voicing_error_pct": 16.567942268638397,
+            "voiced_recall_pct": 83.7831705429346
+          },
+          "with_model": {
+            "gpe_pct": 5.089863706993521,
+            "octave_pct": 2.154482193587687,
+            "voicing_error_pct": 8.126477184768124,
+            "voiced_recall_pct": 92.57506208479394
+          },
+          "with_ideal_mask": {
+            "gpe_pct": 5.036242295579965,
+            "octave_pct": 2.307807341117412,
+            "voicing_error_pct": 8.714646370988957,
+            "voiced_recall_pct": 91.73191264831367
+          }
+        },
+        "gate": {
+          "gpe_reduction_pct": 71.18681676795188,
+          "required_reduction_pct": 65.0,
+          "voiced_recall_loss_pct": -5.759995093619608,
+          "max_recall_loss_pct": 2.0,
+          "passed": true
+        }
+      },
+      "datasets": [
+        {
+          "title": "VocalSet: A Singing Voice Dataset",
+          "authors": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo",
+          "doi": "10.5281/zenodo.1442513",
+          "licence": "CC-BY-4.0",
+          "use": "singing voices",
+          "sha256": {
+            "VocalSet11.zip": "df3dbe37b3dd840dce4bf7a4d2545d36daf38abc63a368f0e2003764aa7fa124"
+          }
+        },
+        {
+          "title": "Annotated-VocalSet: A Singing Voice Dataset",
+          "authors": "Behnam Faghih, Joseph Timoney",
+          "doi": "10.5281/zenodo.7061507",
+          "licence": "CC-BY-4.0",
+          "use": "pitch annotations",
+          "sha256": {
+            "Annotated VocalSet.zip": "52b50150c732e0835f8c7f3f1d6e631a679ea88843c3667ed7f8806abea53b69"
+          }
+        },
+        {
+          "title": "WaivOps HH-LFBB: Open Audio Resources for Machine Learning in Music",
+          "authors": "Patchbanks",
+          "doi": "10.5281/zenodo.7523435",
+          "licence": "CC-BY-4.0",
+          "use": "drum bleed",
+          "sha256": {
+            "hh_lfbb_lps_mid_001-009.tar.gz": "0ec0810d8ac7694640f96d7cd637ffa02a33c1fd884213e70b43e144cb5df02f"
+          }
+        },
+        {
+          "title": "RSoANU: RIR Dataset",
+          "authors": "Grace Chesworth, Amy Bastine, Thushara Abhayapala",
+          "doi": "10.5281/zenodo.10720345",
+          "licence": "CC-BY-4.0",
+          "use": "studio acoustics",
+          "sha256": {
+            "RSoANU_RIRs_Bformat_RodeNTSF1.zip": "cab0dacc521dbaee7bff9a6198f73db9741faf3130cdb32e5d2f9b43b98efb3b"
+          }
+        },
+        {
+          "title": "The Sound of the Violin's Home: A Higher-Order Room Impulse Response Dataset of the Arvedi Auditorium in Cremona",
+          "authors": "Federico Miotello, Gioele Greco, Paolo Ostan, Francesca Del Gaudio, Luca Comanducci, Raffaele Malvermi, Mirco Pezzoli, Fabio Antonacci",
+          "doi": "10.5281/zenodo.20098848",
+          "licence": "CC-BY-4.0",
+          "use": "hall acoustics",
+          "sha256": {
+            "arvedi_auditorium_dataset.zip": "e75abbf34060d86b4f7d19a03951a1faf4dbeca847af7195a25faee50cdd364b"
+          }
+        },
+        {
+          "title": "FSD50K (evaluation set, CC0 clips only)",
+          "authors": "Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra",
+          "doi": "10.5281/zenodo.4060432",
+          "licence": "CC0-1.0",
+          "use": "acoustic drum, guitar and crowd bleed",
+          "sha256": {
+            "FSD50K.metadata.zip": "9a738e032546f9a2c6e3d04566928d04a65fb79b422cc9d78bb781723537bd19",
+            "FSD50K.ground_truth.zip": "db2396260a7b1fb06feb6ccac71685794fc89917d71c3a8d64a1de85c2cc0ebf",
+            "FSD50K.eval_audio.z01": "a1b776a5a9466a0cf17d0cb9a2a98f641454084f0292f511718aacb48e6c401d",
+            "FSD50K.eval_audio.zip": "e3d78e77115ff8d8df1ff3dae7ca5cd5864924c054561f61ba836764254bf50e"
+          }
+        },
+        {
+          "title": "AURA LF vocal synthesizer (research/native)",
+          "licence": "Proprietary",
+          "use": "synthetic singing voices"
+        }
+      ]
     },
     {
       "id": "AuraPitchVerifier-RT",
       "engine": "RTNeural-Highway-SIMD",
       "target_params": 92000,
-      "status": "planned-phase-3"
+      "status": "trained",
+      "params": 89932,
+      "weights": {
+        "file": "models/weights/AuraPitchVerifier-RT.bin",
+        "dtype": "float32",
+        "sha256": "74a0062b427cb3173e904657b441e591570c7e10b68c21158287b106653b726b",
+        "tensors": [
+          {
+            "name": "stem.weight",
+            "shape": [
+              48,
+              21,
+              5
+            ],
+            "offset": 0
+          },
+          {
+            "name": "stem.bias",
+            "shape": [
+              48
+            ],
+            "offset": 20160
+          },
+          {
+            "name": "body.0.depthwise.weight",
+            "shape": [
+              48,
+              1,
+              5
+            ],
+            "offset": 20352
+          },
+          {
+            "name": "body.0.depthwise.bias",
+            "shape": [
+              48
+            ],
+            "offset": 21312
+          },
+          {
+            "name": "body.0.pointwise.weight",
+            "shape": [
+              64,
+              48,
+              1
+            ],
+            "offset": 21504
+          },
+          {
+            "name": "body.0.pointwise.bias",
+            "shape": [
+              64
+            ],
+            "offset": 33792
+          },
+          {
+            "name": "body.1.depthwise.weight",
+            "shape": [
+              64,
+              1,
+              5
+            ],
+            "offset": 34048
+          },
+          {
+            "name": "body.1.depthwise.bias",
+            "shape": [
+              64
+            ],
+            "offset": 35328
+          },
+          {
+            "name": "body.1.pointwise.weight",
+            "shape": [
+              128,
+              64,
+              1
+            ],
+            "offset": 35584
+          },
+          {
+            "name": "body.1.pointwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 68352
+          },
+          {
+            "name": "body.2.depthwise.weight",
+            "shape": [
+              128,
+              1,
+              9
+            ],
+            "offset": 68864
+          },
+          {
+            "name": "body.2.depthwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 73472
+          },
+          {
+            "name": "body.2.pointwise.weight",
+            "shape": [
+              128,
+              128,
+              1
+            ],
+            "offset": 73984
+          },
+          {
+            "name": "body.2.pointwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 139520
+          },
+          {
+            "name": "body.3.depthwise.weight",
+            "shape": [
+              128,
+              1,
+              9
+            ],
+            "offset": 140032
+          },
+          {
+            "name": "body.3.depthwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 144640
+          },
+          {
+            "name": "body.3.pointwise.weight",
+            "shape": [
+              128,
+              128,
+              1
+            ],
+            "offset": 145152
+          },
+          {
+            "name": "body.3.pointwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 210688
+          },
+          {
+            "name": "body.4.depthwise.weight",
+            "shape": [
+              128,
+              1,
+              9
+            ],
+            "offset": 211200
+          },
+          {
+            "name": "body.4.depthwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 215808
+          },
+          {
+            "name": "body.4.pointwise.weight",
+            "shape": [
+              128,
+              128,
+              1
+            ],
+            "offset": 216320
+          },
+          {
+            "name": "body.4.pointwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 281856
+          },
+          {
+            "name": "body.5.depthwise.weight",
+            "shape": [
+              128,
+              1,
+              9
+            ],
+            "offset": 282368
+          },
+          {
+            "name": "body.5.depthwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 286976
+          },
+          {
+            "name": "body.5.pointwise.weight",
+            "shape": [
+              128,
+              128,
+              1
+            ],
+            "offset": 287488
+          },
+          {
+            "name": "body.5.pointwise.bias",
+            "shape": [
+              128
+            ],
+            "offset": 353024
+          },
+          {
+            "name": "pitch.weight",
+            "shape": [
+              8,
+              128,
+              1
+            ],
+            "offset": 353536
+          },
+          {
+            "name": "pitch.bias",
+            "shape": [
+              8
+            ],
+            "offset": 357632
+          },
+          {
+            "name": "classes.weight",
+            "shape": [
+              4,
+              128
+            ],
+            "offset": 357664
+          },
+          {
+            "name": "classes.bias",
+            "shape": [
+              4
+            ],
+            "offset": 359712
+          }
+        ]
+      },
+      "training": {
+        "commit": "587afb9d6bd5fc2d52660fa99434f9a7cb0903cf",
+        "torch": "2.16.0+cu132",
+        "plan": {
+          "steps": 40000,
+          "batch": 32,
+          "samples": 32768,
+          "learning_rate": 0.001,
+          "seed": 10,
+          "warmup": 500,
+          "ema": 0.999,
+          "checkpoint_every": 1000
+        }
+      },
+      "evaluation": {
+        "clean": {
+          "pitch_within_50c_pct": 99.35704297432497,
+          "octave_error_pct": 0.010091253766200067,
+          "class_recall_pct": {
+            "Silence": 80.17391304347827,
+            "Unvoiced": 71.78841309823679,
+            "Modal": 99.82051984372973
+          }
+        },
+        "drums_15dB": {
+          "pitch_within_50c_pct": 99.06079259590295,
+          "octave_error_pct": 0.09154208773624345,
+          "class_recall_pct": {
+            "Silence": 81.83850931677019,
+            "Unvoiced": 59.25692695214105,
+            "Modal": 99.55742644196808
+          }
+        },
+        "drums_5dB": {
+          "pitch_within_50c_pct": 97.95435870082316,
+          "octave_error_pct": 0.4714057116496317,
+          "class_recall_pct": {
+            "Silence": 81.88819875776397,
+            "Unvoiced": 46.4735516372796,
+            "Modal": 98.54469704614586
+          }
+        },
+        "drums_0dB": {
+          "pitch_within_50c_pct": 96.21794224919631,
+          "octave_error_pct": 0.8930759583087059,
+          "class_recall_pct": {
+            "Silence": 82.48447204968944,
+            "Unvoiced": 39.48362720403023,
+            "Modal": 96.69511439156948
+          }
+        },
+        "synthetic_drums_5dB": {
+          "pitch_within_50c_pct": 98.35266568643468,
+          "octave_error_pct": 0.5023688939715732,
+          "class_recall_pct": {
+            "Silence": 91.37506364124228,
+            "Unvoiced": 98.04103755323268,
+            "Modal": 97.1272526848496,
+            "VocalFryM0": 97.59186979895426
+          }
+        }
+      },
+      "datasets": [
+        {
+          "title": "VocalSet: A Singing Voice Dataset",
+          "authors": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo",
+          "doi": "10.5281/zenodo.1442513",
+          "licence": "CC-BY-4.0",
+          "use": "singing voices",
+          "sha256": {
+            "VocalSet11.zip": "df3dbe37b3dd840dce4bf7a4d2545d36daf38abc63a368f0e2003764aa7fa124"
+          }
+        },
+        {
+          "title": "Annotated-VocalSet: A Singing Voice Dataset",
+          "authors": "Behnam Faghih, Joseph Timoney",
+          "doi": "10.5281/zenodo.7061507",
+          "licence": "CC-BY-4.0",
+          "use": "pitch annotations",
+          "sha256": {
+            "Annotated VocalSet.zip": "52b50150c732e0835f8c7f3f1d6e631a679ea88843c3667ed7f8806abea53b69"
+          }
+        },
+        {
+          "title": "WaivOps HH-LFBB: Open Audio Resources for Machine Learning in Music",
+          "authors": "Patchbanks",
+          "doi": "10.5281/zenodo.7523435",
+          "licence": "CC-BY-4.0",
+          "use": "drum bleed",
+          "sha256": {
+            "hh_lfbb_lps_mid_001-009.tar.gz": "0ec0810d8ac7694640f96d7cd637ffa02a33c1fd884213e70b43e144cb5df02f"
+          }
+        },
+        {
+          "title": "RSoANU: RIR Dataset",
+          "authors": "Grace Chesworth, Amy Bastine, Thushara Abhayapala",
+          "doi": "10.5281/zenodo.10720345",
+          "licence": "CC-BY-4.0",
+          "use": "studio acoustics",
+          "sha256": {
+            "RSoANU_RIRs_Bformat_RodeNTSF1.zip": "cab0dacc521dbaee7bff9a6198f73db9741faf3130cdb32e5d2f9b43b98efb3b"
+          }
+        },
+        {
+          "title": "The Sound of the Violin's Home: A Higher-Order Room Impulse Response Dataset of the Arvedi Auditorium in Cremona",
+          "authors": "Federico Miotello, Gioele Greco, Paolo Ostan, Francesca Del Gaudio, Luca Comanducci, Raffaele Malvermi, Mirco Pezzoli, Fabio Antonacci",
+          "doi": "10.5281/zenodo.20098848",
+          "licence": "CC-BY-4.0",
+          "use": "hall acoustics",
+          "sha256": {
+            "arvedi_auditorium_dataset.zip": "e75abbf34060d86b4f7d19a03951a1faf4dbeca847af7195a25faee50cdd364b"
+          }
+        },
+        {
+          "title": "FSD50K (evaluation set, CC0 clips only)",
+          "authors": "Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra",
+          "doi": "10.5281/zenodo.4060432",
+          "licence": "CC0-1.0",
+          "use": "acoustic drum, guitar and crowd bleed",
+          "sha256": {
+            "FSD50K.metadata.zip": "9a738e032546f9a2c6e3d04566928d04a65fb79b422cc9d78bb781723537bd19",
+            "FSD50K.ground_truth.zip": "db2396260a7b1fb06feb6ccac71685794fc89917d71c3a8d64a1de85c2cc0ebf",
+            "FSD50K.eval_audio.z01": "a1b776a5a9466a0cf17d0cb9a2a98f641454084f0292f511718aacb48e6c401d",
+            "FSD50K.eval_audio.zip": "e3d78e77115ff8d8df1ff3dae7ca5cd5864924c054561f61ba836764254bf50e"
+          }
+        },
+        {
+          "title": "AURA LF vocal synthesizer (research/native)",
+          "licence": "Proprietary",
+          "use": "synthetic singing voices"
+        }
+      ]
     },
     {
       "id": "AuraPitchCRF-Offline",

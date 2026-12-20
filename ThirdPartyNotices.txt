@@ -1,0 +1,35 @@
+=== Neural model training data ===
+
+The neural models in models/weights were trained on adapted versions of these works. The
+recordings themselves are not distributed. Changes made: resampling to 16 kHz, mixing,
+filtering and level changes.
+
+VocalSet: A Singing Voice Dataset
+  Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo
+  https://doi.org/10.5281/zenodo.1442513
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+Annotated-VocalSet: A Singing Voice Dataset
+  Behnam Faghih, Joseph Timoney
+  https://doi.org/10.5281/zenodo.7061507
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+WaivOps HH-LFBB: Open Audio Resources for Machine Learning in Music
+  Patchbanks
+  https://doi.org/10.5281/zenodo.7523435
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+RSoANU: RIR Dataset
+  Grace Chesworth, Amy Bastine, Thushara Abhayapala
+  https://doi.org/10.5281/zenodo.10720345
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+The Sound of the Violin's Home: A Higher-Order Room Impulse Response Dataset of the Arvedi Auditorium in Cremona
+  Federico Miotello, Gioele Greco, Paolo Ostan, Francesca Del Gaudio, Luca Comanducci, Raffaele Malvermi, Mirco Pezzoli, Fabio Antonacci
+  https://doi.org/10.5281/zenodo.20098848
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+FSD50K (evaluation set, CC0 clips only)
+  Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra
+  https://doi.org/10.5281/zenodo.4060432
+  CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/
