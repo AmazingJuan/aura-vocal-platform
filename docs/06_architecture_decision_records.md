@@ -96,3 +96,14 @@ These Architecture Decision Records lock the foundational strategic and technica
   - With the verifier connected, output depends on when its answers arrive. Block-size invariance is guaranteed without it. With host blocks well above $46\text{ ms}$ the prior has little influence.
   - The verifier needs $139\text{ µs}$ per $8\text{ ms}$ on an i7-1185G7, not the planned $55\text{ µs}$. The bleed network needs $2.6\text{ µs}$ per $2\text{ ms}$.
   - The plugin layer still has to raise the worker's thread priority (`docs/04` §1.1).
+
+## ADR-011: Untouched Air Band and Band-Limited THD+N Measurement
+- **Status**: **LOCKED**
+- **Decision** (clarifies `docs/02` §2 and `docs/03` §1.2.D for Engine A):
+  1. The band above the $11\text{ kHz}$ crossover is **never transposed**. It passes as $H_{\text{high}} = 1 - H_{\text{low}}$ of a complementary linear-phase FIR, delayed together with the processed band.
+  2. The THD+N limits ($\le -72\text{ dB}$ Live, $\le -80\text{ dB}$ Studio) apply to the **processed band only**: from $0\text{ Hz}$ to the clean passband edge, up to which $H_{\text{high}}$ rejects $\ge 80\text{ dB}$. The crossover's transition ramp lies above that edge and is not measured.
+  3. The FIR's group delay is part of the synthesis delay line. It never adds to the latency of the profile ($2.2$ / $2.8$ / $4.4\text{ ms}$, `ADR-002`).
+  4. The test vowels must be band-limited, so that aliasing of the LF source does not hide the result.
+- **Rationale** (numpy prototype, steady LF vowels at $48\text{ kHz}$, $110\text{--}883\text{ Hz}$): under a pitch shift the untouched air keeps the original harmonics. Measured over the full band it contributes $-51$ to $-58\text{ dB}$ on its own, so no synthesizer could meet $-72\text{ dB}$.
+- **Alternative rejected**: transposing the full band would meet the original wording, but would lose the microphone's original air whenever a correction is active.
+- **Limits**: the figure says nothing about how the original air sounds next to a transposed voice. That is left to the listening tests.
