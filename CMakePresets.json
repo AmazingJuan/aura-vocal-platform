@@ -43,6 +43,16 @@
         "AURA_BUILD_TESTS": "ON",
         "AURA_ENABLE_TSAN": "ON"
       }
+    },
+    {
+      "name": "rtsan",
+      "displayName": "Clang Real-Time Sanitizer Verification (Clang >= 20)",
+      "binaryDir": "${sourceDir}/build/rtsan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "AURA_BUILD_TESTS": "ON",
+        "AURA_ENABLE_RTSAN": "ON"
+      }
     }
   ],
   "testPresets": [
@@ -63,6 +73,20 @@
     {
       "name": "asan",
       "configurePreset": "asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "rtsan",
+      "configurePreset": "rtsan",
       "output": {
         "outputOnFailure": true
       }

@@ -1,0 +1,20 @@
+include(GoogleTest)
+
+add_library(aura_test_support STATIC support/rt_allocation_trap.cpp)
+target_include_directories(aura_test_support PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(
+  aura_test_support
+  PUBLIC aura_core GTest::gtest
+  PRIVATE aura_warnings
+)
+
+add_executable(
+  aura_core_tests
+  core/test_output_circuit_breaker.cpp
+  core/test_preallocated_arena.cpp
+  core/test_scoped_flush_denormals.cpp
+  core/test_version.cpp
+  support/test_rt_allocation_trap.cpp
+)
+target_link_libraries(aura_core_tests PRIVATE aura_test_support aura_warnings GTest::gtest_main)
+gtest_discover_tests(aura_core_tests TEST_PREFIX "aura." DISCOVERY_MODE PRE_TEST)
