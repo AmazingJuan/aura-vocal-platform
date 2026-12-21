@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -14,6 +15,17 @@ using aura::synthesis::ScaleQuantizer;
 double nearest(const ScaleMask& scale, double cents) {
     ScaleQuantizer quantizer;
     return quantizer.quantize(scale, cents);
+}
+
+constexpr double kHopSec = 0.0005;
+
+// The note after `seconds` at one pitch.
+double after(ScaleQuantizer& quantizer, const ScaleMask& scale, double cents, double seconds) {
+    double note = 0.0;
+    for (int hop = 0; hop < std::lround(seconds / kHopSec); ++hop) {
+        note = quantizer.quantize(scale, cents);
+    }
+    return note;
 }
 
 TEST(ScaleQuantizer, ChromaticRoundsToSemitones) {
@@ -57,13 +69,36 @@ TEST(ScaleQuantizer, FollowsKeyConcertPitchAndMicrotones) {
 }
 
 TEST(ScaleQuantizer, HoldsTheNoteNearTheBoundary) {
-    ScaleQuantizer quantizer;
     const ScaleMask chromatic;
-    EXPECT_NEAR(quantizer.quantize(chromatic, 45.0), 0.0, 1.0e-9);
-    EXPECT_NEAR(quantizer.quantize(chromatic, 58.0), 0.0, 1.0e-9);
-    EXPECT_NEAR(quantizer.quantize(chromatic, 62.0), 100.0, 1.0e-9);
-    EXPECT_NEAR(quantizer.quantize(chromatic, 45.0), 100.0, 1.0e-9);
-    // A note that the scale no longer holds is dropped at once
+    const ScaleMask whole_tones{0x555, 12, 9}; // On A, like the pitch scale
+    for (const auto& [scale, interval] : {std::pair{chromatic, 100.0}, {whole_tones, 200.0}}) {
+        ScaleQuantizer quantizer;
+        EXPECT_NEAR(after(quantizer, scale, 0.0, 0.1), 0.0, 1.0e-9);
+        EXPECT_NEAR(after(quantizer, scale, 0.63 * interval, 1.0), 0.0, 1.0e-9);
+        EXPECT_FALSE(quantizer.is_undecided());
+        EXPECT_NEAR(after(quantizer, scale, 0.67 * interval, 0.01), 0.0, 1.0e-9);
+        EXPECT_TRUE(quantizer.is_undecided());
+        EXPECT_NEAR(after(quantizer, scale, 0.67 * interval, 0.03), interval, 1.0e-9);
+        EXPECT_NEAR(after(quantizer, scale, 0.37 * interval, 1.0), interval, 1.0e-9);
+    }
+}
+
+TEST(ScaleQuantizer, IgnoresMomentaryMisreadings) {
+    for (const double misread : {-1200.0, 200.0, 702.0, 1200.0}) {
+        ScaleQuantizer quantizer;
+        EXPECT_NEAR(after(quantizer, {}, 3.0, 0.1), 0.0, 1.0e-9);
+        for (int k = 0; k < 5; ++k) {
+            EXPECT_NEAR(after(quantizer, {}, misread, 0.008), 0.0, 1.0e-9);
+            EXPECT_NEAR(after(quantizer, {}, 3.0, 0.001), 0.0, 1.0e-9);
+        }
+        EXPECT_NEAR(after(quantizer, {}, misread, 0.012), 100.0 * std::round(misread / 100.0),
+                    1.0e-9);
+    }
+}
+
+TEST(ScaleQuantizer, DropsANoteThatLeftTheScaleAtOnce) {
+    ScaleQuantizer quantizer;
+    EXPECT_NEAR(quantizer.quantize({}, 102.0), 100.0, 1.0e-9);
     EXPECT_NEAR(quantizer.quantize({0x200}, 70.0), 0.0, 1.0e-9);
 }
 

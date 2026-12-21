@@ -34,7 +34,9 @@ struct SungPitch {
 
 // Decides how far to shift each hop (docs/03 section 1.2.C, ADR-013). The correction moves the
 // carrier towards its scale note and scales the vibrato, but never touches what lies between them:
-// without correction the shift is exactly zero.
+// without correction the shift is exactly zero. While a note change is in
+// doubt the shift rests, so the voice moves as it was sung; the line that the carrier follows then
+// glides from the pitch being heard to the new note (ADR-015).
 class RetuneLaw {
   public:
     void prepare(double hop_sec) noexcept;
@@ -48,6 +50,9 @@ class RetuneLaw {
     [[nodiscard]] double target_cents() const noexcept AURA_RT_SAFE { return target_cents_; }
 
   private:
+    // Moves the line towards `target`.
+    void follow_target(double target, double carrier,
+                       const RetuneParameters& parameters) noexcept AURA_RT_SAFE;
     [[nodiscard]] double time_constant_sec(const RetuneParameters& parameters,
                                            double velocity) const noexcept AURA_RT_SAFE;
 
@@ -55,8 +60,10 @@ class RetuneLaw {
     double hop_sec_ = 0.0005;
     double correction_cents_ = 0.0;
     double target_cents_ = 0.0;
-    double held_sec_ = 0.0; // Since the target last changed
+    double line_cents_ = 0.0; // Glides from one target to the next
+    double held_sec_ = 0.0;   // Since the target last changed
     int unvoiced_hops_ = 0;
+    bool is_undecided_ = false; // The pitch is between two notes; the shift rests
     bool is_singing_ = false;
 };
 

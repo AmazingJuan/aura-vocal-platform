@@ -29,7 +29,8 @@ double ScaleQuantizer::quantize(const ScaleMask& scale, double pitch_cents) noex
                               concert_offset_cents(scale.concert_a4_hz);
     double best = pitch_cents;
     double best_distance = kOctaveCents;
-    double held_distance = kOctaveCents;
+    double held_distance = 0.0;
+    bool is_held = false; // The current note exists and the scale still holds it
     double held = note_cents_;
     for (std::size_t degree = 0; degree < degrees; ++degree) {
         if ((scale.active_degrees_mask >> degree & 1U) == 0) {
@@ -52,14 +53,33 @@ double ScaleQuantizer::quantize(const ScaleMask& scale, double pitch_cents) noex
         if (has_note_ && std::abs(same - note_cents_) < kSameNoteCents) {
             held = same;
             held_distance = std::abs(same - pitch_cents);
+            is_held = true;
         }
     }
     if (best_distance >= kOctaveCents) {
-        has_note_ = false;
+        reset();
         return pitch_cents;
     }
-    note_cents_ = held_distance < best_distance + kHysteresisCents ? held : best;
-    has_note_ = true;
+    if (!is_held) {
+        note_cents_ = best;
+        has_note_ = true;
+        evidence_sec_ = 0.0;
+        return note_cents_;
+    }
+    note_cents_ = held;
+    const double interval = std::abs(best - held);
+    const double lead = interval > 0.0 ? (held_distance - best_distance) / interval : 0.0;
+    if (lead <= kHysteresisShare || std::abs(best - rival_cents_) >= kSameNoteCents) {
+        evidence_sec_ = 0.0;
+    }
+    rival_cents_ = best;
+    if (lead > kHysteresisShare) {
+        evidence_sec_ += lead * hop_sec_;
+        if (evidence_sec_ >= kTakeoverSec) {
+            note_cents_ = best;
+            evidence_sec_ = 0.0;
+        }
+    }
     return note_cents_;
 }
 

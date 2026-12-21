@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <numbers>
+#include <vector>
 
 namespace {
 
@@ -104,6 +105,75 @@ TEST(RetuneLaw, HumanizeLetsSustainedNotesBreathe) {
     };
     EXPECT_LT(remaining(0.0F), 6.0);
     EXPECT_GT(remaining(100.0F), 15.0);
+}
+
+struct Motion {
+    int note_changes = 0;
+    double fastest = 0.0; // Largest change of the shift within 20 ms, in cents
+};
+
+// Sings the carrier that `pitch(time)` describes, for one second.
+template <typename Pitch> Motion move(const RetuneParameters& parameters, Pitch&& pitch) {
+    constexpr int kSpan = 40;
+    RetuneLaw law = make_law();
+    Motion motion;
+    std::vector<double> shifts;
+    for (int hop = 0; hop < 2000; ++hop) {
+        const double before = law.target_cents();
+        shifts.push_back(law.update(sing(pitch(hop * kHopSec)), parameters));
+        motion.note_changes += hop > 0 && std::abs(law.target_cents() - before) > 1.0 ? 1 : 0;
+        if (hop > 300) { // The onset is settled
+            motion.fastest = std::max(motion.fastest,
+                                      std::abs(shifts.back() - shifts[shifts.size() - 1 - kSpan]));
+        }
+    }
+    return motion;
+}
+
+// From a real take in C minor: rising from Eb4 to F4, the voice lingers near E4, which the scale
+// does not hold, and wavers there by 20 cents.
+double hesitant_rise(double time) {
+    const double waver = 20.0 * std::sin(2.0 * std::numbers::pi * 5.0 * time);
+    const double rise = std::clamp((time - 0.3) / 0.1, 0.0, 1.0) * 100.0 +
+                        std::clamp((time - 0.7) / 0.1, 0.0, 1.0) * 100.0;
+    return -600.0 + rise + (time > 0.4 && time < 0.7 ? waver : 0.0);
+}
+
+TEST(RetuneLaw, AHesitantRiseChangesTheNoteOnce) {
+    for (const CharacterMode character :
+         {CharacterMode::OrganicSourceFilter, CharacterMode::HybridModernPop}) {
+        RetuneParameters parameters;
+        parameters.scale.active_degrees_mask = 0x5AD;
+        parameters.character = character;
+        const Motion motion = move(parameters, hesitant_rise);
+        EXPECT_EQ(motion.note_changes, 1);
+        EXPECT_LT(motion.fastest, 80.0);
+    }
+}
+
+TEST(RetuneLaw, NotesGlideUnlessSnapping) {
+    const auto rise = [](double time) {
+        return -600.0 + 200.0 * std::clamp((time - 0.4) / 0.08, 0.0, 1.0);
+    };
+    RetuneParameters parameters;
+    parameters.scale.active_degrees_mask = 0x5AD;
+    parameters.character = CharacterMode::HybridModernPop;
+    EXPECT_LT(move(parameters, rise).fastest, 80.0);
+    parameters.retune_speed_ms = 0.0F;
+    EXPECT_GT(move(parameters, rise).fastest, 100.0);
+}
+
+TEST(RetuneLaw, AMisreadOctaveDoesNotMoveTheShift) {
+    RetuneParameters parameters = plain(5.0F);
+    RetuneLaw law = make_law();
+    double settled = 0.0;
+    for (int hop = 0; hop < 400; ++hop) {
+        settled = law.update(sing(-30.0), parameters);
+    }
+    for (int hop = 0; hop < 12; ++hop) { // 6 ms
+        EXPECT_EQ(law.update(sing(1170.0), parameters), settled);
+    }
+    EXPECT_NEAR(law.update(sing(-30.0), parameters), settled, 1.0e-6);
 }
 
 TEST(RetuneLaw, MidiTargetReplacesTheScale) {
