@@ -43,22 +43,47 @@ Darwin)
   ;;
 esac
 
-# Side by side; each log is printed whole afterwards
+# Side by side, except on Linux: the VST3 run loop of pluginval 1.0.4 there can call an event
+# handler of a plugin instance that it has already deleted, and under the load of a second
+# validator it did so in most runs (SIGSEGV in RunLoop::Impl during "Open plugin (warm)").
+# Each log is printed whole afterwards.
 plugins=("AURA Live.vst3" "AURA ARA Skeleton.vst3")
-pids=()
-for index in "${!plugins[@]}"; do
-  "${pluginval[@]}" --strictness-level 10 --validate "$dist/${plugins[$index]}" \
-    >"pluginval-$index.log" 2>&1 &
-  pids+=($!)
-done
+validate() { # index
+  "${pluginval[@]}" --strictness-level 10 --validate "$dist/${plugins[$1]}" >"pluginval-$1.log" 2>&1
+}
+statuses=()
+if [ "$(uname -s)" = Linux ]; then
+  if sudo -n true 2>/dev/null; then
+    sudo sysctl -q -w kernel.core_pattern="$work/core.%p" || true # For the stacks below
+    ulimit -c unlimited || true
+  fi
+  for index in "${!plugins[@]}"; do
+    validate "$index" && statuses[index]=0 || statuses[index]=$?
+  done
+else
+  pids=()
+  for index in "${!plugins[@]}"; do
+    validate "$index" &
+    pids+=($!)
+  done
+  for index in "${!plugins[@]}"; do
+    wait "${pids[$index]}" && statuses[index]=0 || statuses[index]=$?
+  done
+fi
 failed=0
 for index in "${!plugins[@]}"; do
-  status=0
-  wait "${pids[$index]}" || status=$?
-  echo "::group::pluginval: ${plugins[$index]} (exit code $status)"
+  echo "::group::pluginval: ${plugins[$index]} (exit code ${statuses[$index]})"
   cat "pluginval-$index.log"
   echo "::endgroup::"
-  [ "$status" = 0 ] || failed=1
+  [ "${statuses[$index]}" = 0 ] || failed=1
+done
+for core in core.*; do
+  if [ -f "$core" ]; then
+    command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+    echo "::group::gdb: $core"
+    gdb -batch -ex "thread apply all bt" "${pluginval[0]}" "$core" 2>&1 | tail -n 200 || true
+    echo "::endgroup::"
+  fi
 done
 [ "$failed" = 0 ] || exit 1
 

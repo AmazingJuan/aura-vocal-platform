@@ -133,11 +133,11 @@ These Architecture Decision Records lock the foundational strategic and technica
 ---
 
 ## ADR-013: Retune Law that Adds Only the Correction, and the Engine that Joins It
-- **Status**: **PROPOSED** (locks when the pull request of Issue `#12` is merged)
+- **Status**: **LOCKED** (pull request `#39` of Issue `#12` merged; amended by `ADR-015`)
 - **Decision** (refines `docs/03` §1.2.C and §2.3):
   1. The shift of a hop is $s = k + (\beta_{\text{vib}} - 1)\,v$, where $k$ follows $q(c) - c$ with the time constant `retune_speed_ms`. It replaces $p^{\text{target}} - z$: the measured pitch $z$ is not needed, so its noise never reaches the sound and an uncorrected voice gets a shift of exactly $0$ (`ADR-006`).
   2. Carrier and vibrato are evaluated for the **moment the synthesizer is working on**, one audio latency before the newest sample.
-  3. The scale quantizer holds its note until another one is $20\text{ cents}$ nearer.
+  3. The scale quantizer holds its note until another one is $20\text{ cents}$ nearer. (Replaced by `ADR-015`.)
   4. **Transition Scoop** lengthens the time constant up to $21\times$ while the carrier moves fast; **Humanize** up to $9\times$ on notes held beyond $0.15\text{ s}$. Both multiply it, so a retune time of $0$ stays instantaneous.
   5. Vocal fry is not corrected while `protect_vocal_fry` is set, except in Classic Snap. Modern Pop never corrects more slowly than $5\text{ ms}$.
   6. `RealTimeVocalEngine` takes one or two channels, which share the analysis of their mean. `prepare()` also takes the `LatencyProfile` and returns `bool`. It is the one class of `aura::synthesis` that owns an object of `aura::analysis`.
@@ -158,3 +158,45 @@ These Architecture Decision Records lock the foundational strategic and technica
   - Move to a paid JUCE tier before the revenue limit is exceeded.
   - Sign Steinberg's ASIO agreement **before publishing** any Windows build, or build with `AURA_ENABLE_ASIO=OFF`.
 - **Limits**: the tier's terms are recorded as stated by the project owner; the text of the agreement was not checked here.
+
+---
+
+## ADR-015: Note Changes Tuned on Recorded Voices (Amends ADR-013)
+- **Status**: **PROPOSED** (locks when its pull request is merged)
+- **Context**: on 57 VocalSet takes and one home recording, the corrected pitch jumped between notes while the singer passed slowly through a pitch that the scale does not hold, and whenever the pitch detector misread a few milliseconds.
+- **Decision**:
+  1. **Takeover**: another note replaces the current one only after it has been nearer by more than $30\,\%$ of the distance between the two. The lead, as a share of that distance, is integrated over time and has to reach $10\text{ ms}$: a pitch exactly on the new note takes $10\text{ ms}$, one that has just passed the threshold about $33\text{ ms}$. Falling below the threshold starts over. This replaces the fixed $20\text{ cents}$ of `ADR-013`.
+  2. **Doubt**: until the takeover is settled, the shift rests, so the voice moves as it was sung.
+  3. **Glide**: the line that the carrier follows then moves from the pitch being heard to the note, with a time constant of $0.1\text{ s}$ times **Transition Scoop**. Retune times below $5\text{ ms}$ shorten it in proportion; at $0$ notes still jump.
+  4. Without any target note the line is the carrier itself, so the shift stays exactly $0$ (`ADR-006`).
+- **Results** (default scoop, C minor, all 58 takes; a bounce is a note left and taken again within $0.2\text{ s}$, a step is a shift that moves by more than $80\text{ cents}$ in $20\text{ ms}$):
+
+| | Before | After |
+| :--- | ---: | ---: |
+| Bounces | 4339 | 198 |
+| Steps, Modern Pop $5\text{ ms}$ | 1080 | 169 |
+| Steps, Organic $25\text{ ms}$ | 193 | 2 |
+| Mean error on held notes, Modern Pop | $2.1$ cents | $2.5$ cents |
+| Mean error on held notes, Organic | $4.5$ cents | $5.0$ cents |
+| Mean distance from the scale with glides, Modern Pop | $7.8$ cents | $14.4$ cents |
+| Mean distance from the scale with glides, Organic | $17.5$ cents | $21.2$ cents |
+
+- **Independent validation** (constants frozen beforehand; none of these recordings was used to choose them; C minor; the data only measures and ships with nothing):
+
+| Recordings | Voiced minutes | Bounces | Steps, Modern Pop | Steps, Organic | Held-note error, Modern Pop | Held-note error, Organic |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| vocadito, 40 takes | 10.5 | 8650 → 570 | 2418 → 698 | 327 → 11 | 2.9 → 3.6 cents | 5.8 → 6.8 cents |
+| RAVDESS song, 23 actors | 47.7 | 84549 → 2542 | 11317 → 4233 | 725 → 33 | 4.3 → 5.2 cents | 7.6 → 9.0 cents |
+| Choral Singing Dataset, 48 files | 100.7 | 97569 → 2593 | 11384 → 3483 | 2182 → 49 | 2.1 → 2.5 cents | 4.2 → 4.6 cents |
+| VocalSet, the 16 other singers | 380.4 | 253395 → 16720 | 59394 → 14779 | 8854 → 203 | 2.4 → 2.9 cents | 4.7 → 5.4 cents |
+
+- **Limits**:
+  - More than half of the remaining bounces are smooth moves to a neighbouring note and back; the others follow jumps of the pitch detector.
+  - The command-line tool needs about $1.5\,\%$ more processor time than before, relative to its former time.
+  - Vocal fry is unchanged: in the nine fry takes only $6$ of $193$ steps came from the phonation class.
+  - In hard snap notes change $10\text{--}33\text{ ms}$ later than before, and later still if the pitch keeps falling back below the threshold.
+  - Judged by these counts, not by a listening test.
+  - Modern Pop keeps $25\text{--}37\,\%$ of its steps on the unseen recordings, against $16\,\%$ on the tuning takes.
+  - Lip trills are not solved: they are $4\,\%$ of the unseen VocalSet time and hold $29\,\%$ of its remaining Modern Pop steps. Their held-note error in Modern Pop rises from about $13$ to $27\text{--}30\text{ cents}$.
+  - Rap, noisy rooms and poor microphones were not tested.
+  - The constants were chosen on the same 58 takes that the **Results** table reports, so that table is **not an independent validation**; the **Independent validation** table is. The 58 takes hold five voices, and the VocalSet ones are sung vowels without lyrics. Changing one constant at a time left 93--436 bounces and the same trend for each VocalSet singer.

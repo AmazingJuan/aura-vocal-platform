@@ -91,14 +91,20 @@ std::string parse(const std::vector<std::string_view>& arguments, Options& optio
 
 TEST(CliOptions, ReadsEverySetting) {
     Options options;
-    EXPECT_EQ(
-        parse(
-            {"in.wav",         "out.wav",   "--key",     "f#",   "--scale",     "minor-pentatonic",
-             "--retune-ms",    "0",         "--mix",     "50",   "--character", "snap",
-             "--range",        "bass",      "--quality", "live", "--note",      "57",
-             "--bleed-filter", "--formant", "-2.5"},
-            options),
-        "");
+    EXPECT_EQ(parse({"in.wav",         "out.wav",
+                     "--key",          "f#",
+                     "--scale",        "minor-pentatonic",
+                     "--retune-ms",    "0",
+                     "--mix",          "50",
+                     "--character",    "snap",
+                     "--range",        "bass",
+                     "--quality",      "live",
+                     "--note",         "57",
+                     "--bleed-filter", "--formant",
+                     "-2.5",           "--no-verifier"},
+                    options),
+              "");
+    EXPECT_FALSE(options.uses_verifier);
     EXPECT_EQ(options.input, "in.wav");
     EXPECT_EQ(options.output, "out.wav");
     EXPECT_EQ(options.parameters.scale.root_key, 6);
@@ -134,11 +140,15 @@ TEST(CliOptions, ReportsMistakes) {
 TEST(CliRender, OutputLinesUpWithTheInput) {
     const auto voice = aura::test::harmonic_vowel(44100.0, 215.0, aura::test::kTestVowels[0], 0.3);
     Options options;
+    EXPECT_TRUE(options.uses_verifier);               // Renders as the plugin plays
     options.parameters.scale.active_degrees_mask = 0; // Nothing to correct: the input itself
-    for (const std::size_t channels : {1U, 2U, 3U}) {
-        WavAudio audio{44100, WavFormat::Float32, {channels, voice}};
-        ASSERT_EQ(aura::cli::render(options, audio), "");
-        EXPECT_EQ(audio.channels, std::vector(channels, voice));
+    for (const bool uses_verifier : {true, false}) {
+        options.uses_verifier = uses_verifier;
+        for (const std::size_t channels : {1U, 2U, 3U}) {
+            WavAudio audio{44100, WavFormat::Float32, {channels, voice}};
+            ASSERT_EQ(aura::cli::render(options, audio), "");
+            EXPECT_EQ(audio.channels, std::vector(channels, voice));
+        }
     }
     WavAudio slow{8000, WavFormat::Float32, {voice}};
     EXPECT_NE(aura::cli::render(options, slow), "");

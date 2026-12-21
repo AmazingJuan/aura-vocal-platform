@@ -32,10 +32,12 @@ add_executable(
   analysis/test_burg_ar_model.cpp
   analysis/test_bleed_suppressor.cpp
   analysis/test_neural_features.cpp
+  analysis/test_nsdf_pitch_detector.cpp
   analysis/test_phonation_classifier.cpp
   analysis/test_pitch_epoch_tracker.cpp
   analysis/test_pitch_verifier.cpp
   analysis/test_vibrato_ekf.cpp
+  analysis/test_zff_epoch_detector.cpp
 )
 target_link_libraries(
   aura_analysis_tests
