@@ -15,6 +15,7 @@ struct Options {
     RetuneParameters parameters;
     analysis::LatencyProfile range = analysis::LatencyProfile::LiveUniversal;
     core::EngineQualityProfile quality = core::EngineQualityProfile::RealTimeStudioHQ;
+    bool uses_verifier = true; // As in the plugin; off reproduces ADR-015's measurements
     bool wants_help = false;
 };
 

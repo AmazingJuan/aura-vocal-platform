@@ -133,7 +133,7 @@ These Architecture Decision Records lock the foundational strategic and technica
 ---
 
 ## ADR-013: Retune Law that Adds Only the Correction, and the Engine that Joins It
-- **Status**: **PROPOSED** (locks when the pull request of Issue `#12` is merged)
+- **Status**: **LOCKED** (pull request `#39` of Issue `#12` merged; amended by `ADR-015`)
 - **Decision** (refines `docs/03` §1.2.C and §2.3):
   1. The shift of a hop is $s = k + (\beta_{\text{vib}} - 1)\,v$, where $k$ follows $q(c) - c$ with the time constant `retune_speed_ms`. It replaces $p^{\text{target}} - z$: the measured pitch $z$ is not needed, so its noise never reaches the sound and an uncorrected voice gets a shift of exactly $0$ (`ADR-006`).
   2. Carrier and vibrato are evaluated for the **moment the synthesizer is working on**, one audio latency before the newest sample.

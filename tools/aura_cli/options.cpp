@@ -152,7 +152,8 @@ std::string usage() {
                        list(kCharacters) + "\n  --range X        " + list(kRanges) +
                        "\n  --quality X      " + list(kQualities) +
                        "\n  --a4 HZ          400..480, default 440\n"
-                       "  --note N         pull everything to this MIDI note\n";
+                       "  --note N         pull everything to this MIDI note\n"
+                       "  --no-verifier    without the neural octave check of the plugin\n";
     const auto add = [&text](std::string_view name, std::string_view help) {
         text += "  " + std::string(name) +
                 std::string(17 - std::min<std::size_t>(16, name.size()), ' ') + std::string(help) +
@@ -177,6 +178,8 @@ std::string parse_options(std::span<const std::string_view> arguments, Options& 
         }
         if (flag != kFlags.end()) {
             options.parameters.*(flag->field) = flag->value;
+        } else if (argument == "--no-verifier") {
+            options.uses_verifier = false;
         } else if (argument.starts_with("--")) {
             if (k + 1 == arguments.size()) {
                 return "missing value for " + std::string(argument);
