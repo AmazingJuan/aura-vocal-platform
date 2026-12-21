@@ -59,6 +59,14 @@ for index in "${!plugins[@]}"; do
   cat "pluginval-$index.log"
   echo "::endgroup::"
   [ "$status" = 0 ] || failed=1
+  # A crash is retold under gdb, with the stack of every thread.
+  if [ "$status" -gt 128 ] && [ "$(uname -s)" = Linux ]; then
+    command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+    echo "::group::gdb: ${plugins[$index]}"
+    gdb -batch -ex run -ex "thread apply all bt" --args "${pluginval[@]}" \
+      --strictness-level 10 --validate "$dist/${plugins[$index]}" 2>&1 | tail -n 150 || true
+    echo "::endgroup::"
+  fi
 done
 [ "$failed" = 0 ] || exit 1
 
