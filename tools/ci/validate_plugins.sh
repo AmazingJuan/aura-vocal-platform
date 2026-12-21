@@ -46,8 +46,16 @@ esac
 # Side by side; each log is printed whole afterwards
 plugins=("AURA Live.vst3" "AURA ARA Skeleton.vst3")
 pids=()
+# On Linux a crash prints the stack of every thread.
+debugger=()
+if [ "$(uname -s)" = Linux ]; then
+  command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+  if command -v gdb >/dev/null; then
+    debugger=(gdb -batch -return-child-result -ex run -ex "thread apply all bt" --args)
+  fi
+fi
 for index in "${!plugins[@]}"; do
-  "${pluginval[@]}" --strictness-level 10 --validate "$dist/${plugins[$index]}" \
+  ${debugger[@]+"${debugger[@]}"} "${pluginval[@]}" --strictness-level 10 --validate "$dist/${plugins[$index]}" \
     >"pluginval-$index.log" 2>&1 &
   pids+=($!)
 done
@@ -59,14 +67,6 @@ for index in "${!plugins[@]}"; do
   cat "pluginval-$index.log"
   echo "::endgroup::"
   [ "$status" = 0 ] || failed=1
-  # A crash is retold under gdb, with the stack of every thread.
-  if [ "$status" -gt 128 ] && [ "$(uname -s)" = Linux ]; then
-    command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
-    echo "::group::gdb: ${plugins[$index]}"
-    gdb -batch -ex run -ex "thread apply all bt" --args "${pluginval[@]}" \
-      --strictness-level 10 --validate "$dist/${plugins[$index]}" 2>&1 | tail -n 150 || true
-    echo "::endgroup::"
-  fi
 done
 [ "$failed" = 0 ] || exit 1
 
