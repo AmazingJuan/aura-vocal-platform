@@ -32,3 +32,19 @@ All 14 required Software Architecture Deliverables, the 17-topic DSP/ML Research
    - **Locked ADRs (`ADR-001` to `ADR-006`)**: Co-execution C++20/`nanobind` kickoff, pitch-floor adaptive latency profiles (`2.2 ms` / `2.8 ms` / `4.4 ms`), JUCE 8 + pure C++20 core split, clean-room monophonic vocal scope, CPU-SIMD real-time law, and 0-shift bit-transparency mandate.
 7. **[08_coding_standards_and_engineering_rules.md](docs/08_coding_standards_and_engineering_rules.md)** & **[CLAUDE.md](CLAUDE.md)** / **[AGENTS.md](AGENTS.md)**
    - **Repository Coding Constitution**: Strict 5-layer dependency graph, C++20 `-fno-exceptions -fno-rtti` rules, physical unit naming suffixes, `FP64` filter-coefficient hygiene, two-phase `prepare/process` zero-allocation contracts, variable-block determinism, and PR/Issue workflow.
+
+## Status
+
+AURA is early-stage. The repository contains the architecture specification, the pure C++20 core
+(real-time-safe primitives) and a Python/C++ research lab with the benchmark harness. It is not a
+finished product, and the competitive claims above are design targets, not measured results.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security
+problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © Juan Avendaño. Contributions are accepted under the same license.
+
