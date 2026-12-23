@@ -1,0 +1,56 @@
+=== Software ===
+
+The plugins, the standalone application and the command-line tool contain these components. Full
+licence texts are in the folder "licenses" of each build. cmake/third_party.json records versions,
+commits and, where there is a choice, which licence AURA uses.
+
+JUCE 9.0.7, Copyright (c) Raw Material Software Limited
+  Used under the proprietary JUCE 9 End User Licence Agreement, Starter tier. Not under AGPL-3.0.
+Steinberg VST3 SDK 3.8.0, Copyright (c) Steinberg Media Technologies GmbH. MIT
+  VST is a registered trademark of Steinberg Media Technologies GmbH.
+Steinberg ASIO SDK 2.3, Windows standalone application only. Steinberg ASIO licence
+  ASIO is a trademark and software of Steinberg Media Technologies GmbH.
+clap-juce-extensions, Copyright Paul Walker. MIT
+CLAP and clap-helpers, Copyright (c) Alexandre Bique. MIT
+ARA SDK 2.3.0, Copyright (c) Celemony Software GmbH. Apache-2.0
+Highway 1.4.0, Copyright (c) The Highway Project Authors. BSD-3-Clause
+PFFFT 1.4.0, Copyright (c) Julien Pommier and contributors. BSD-style (FFTPACK)
+Libraries inside JUCE: AudioUnitSDK (Apache-2.0), SheenBidi (Apache-2.0), HarfBuzz (Old MIT),
+  LunaSVG and PlutoVG (MIT), FLAC, Ogg, Vorbis, Opus and libwebp (BSD-3-Clause), libpng, jpeglib,
+  zlib. Their versions and licences are listed in JUCE.spdx.json.
+
+=== Neural model training data ===
+
+The neural models in models/weights were trained on adapted versions of these works. The
+recordings themselves are not distributed. Changes made: resampling to 16 kHz, mixing,
+filtering and level changes.
+
+VocalSet: A Singing Voice Dataset
+  Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo
+  https://doi.org/10.5281/zenodo.1442513
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+Annotated-VocalSet: A Singing Voice Dataset
+  Behnam Faghih, Joseph Timoney
+  https://doi.org/10.5281/zenodo.7061507
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+WaivOps HH-LFBB: Open Audio Resources for Machine Learning in Music
+  Patchbanks
+  https://doi.org/10.5281/zenodo.7523435
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+RSoANU: RIR Dataset
+  Grace Chesworth, Amy Bastine, Thushara Abhayapala
+  https://doi.org/10.5281/zenodo.10720345
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+The Sound of the Violin's Home: A Higher-Order Room Impulse Response Dataset of the Arvedi Auditorium in Cremona
+  Federico Miotello, Gioele Greco, Paolo Ostan, Francesca Del Gaudio, Luca Comanducci, Raffaele Malvermi, Mirco Pezzoli, Fabio Antonacci
+  https://doi.org/10.5281/zenodo.20098848
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+
+FSD50K (evaluation set, CC0 clips only)
+  Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font, Xavier Serra
+  https://doi.org/10.5281/zenodo.4060432
+  CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/

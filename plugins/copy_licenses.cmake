@@ -1,0 +1,11 @@
+# cmake -DNOTICES=name=file;... -DDESTINATION=dir -P copy_licenses.cmake
+file(MAKE_DIRECTORY "${DESTINATION}")
+foreach(entry IN LISTS NOTICES)
+  string(REGEX MATCH "^([^=]+)=(.+)$" _ "${entry}")
+  set(name "${CMAKE_MATCH_1}")
+  set(source "${CMAKE_MATCH_2}")
+  if(NOT EXISTS "${source}")
+    message(FATAL_ERROR "missing licence text: ${source}")
+  endif()
+  configure_file("${source}" "${DESTINATION}/${name}.txt" COPYONLY)
+endforeach()

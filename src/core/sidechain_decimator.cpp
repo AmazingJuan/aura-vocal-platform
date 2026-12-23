@@ -1,10 +1,10 @@
 #include "aura/core/sidechain_decimator.hpp"
 
 #include "aura/core/simd_kernels.hpp"
+#include "core/detail/kaiser.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <numeric>
 
 namespace aura::core {
@@ -12,7 +12,10 @@ namespace aura::core {
 namespace {
 
 constexpr double kSpanSec = 2.0e-3 * SidechainDecimator::kGroupDelayMs;
-constexpr double kCutoffHz = 0.5 * SidechainDecimator::kOutputRateHz;
+// Chosen together by a search over all supported rates: the design attenuation sits 5 dB above the
+// guaranteed rejection because branches with few taps fall short of the ideal Kaiser response.
+constexpr double kCutoffHz = 7800.0;
+constexpr double kDesignAttenuationDb = 65.0;
 constexpr std::size_t kStrideMultiple = 16; // One AVX-512 register of floats
 
 struct Geometry {
@@ -30,29 +33,15 @@ Geometry geometry_for(const StreamSpec& spec) noexcept {
             (num_taps + kStrideMultiple - 1) / kStrideMultiple * kStrideMultiple};
 }
 
-// Modified Bessel function of the first kind, order zero, by its power series.
-double bessel_i0(double x) noexcept {
-    double term = 1.0;
-    double sum = 1.0;
-    for (int k = 1; term > 1.0e-17 * sum; ++k) {
-        const double ratio = x / (2.0 * k);
-        term *= ratio * ratio;
-        sum += term;
-    }
-    return sum;
-}
-
 // Kaiser-windowed sinc centred on the group delay; zero outside [0, kSpanSec].
 double impulse_response(double time_sec) noexcept {
-    const double beta = 0.1102 * (SidechainDecimator::kStopbandRejectionDb - 8.7);
+    const double beta = 0.1102 * (kDesignAttenuationDb - 8.7);
     const double offset_sec = time_sec - 0.5 * kSpanSec;
     const double position = offset_sec / (0.5 * kSpanSec);
     if (std::abs(position) > 1.0) {
         return 0.0;
     }
-    const double window = bessel_i0(beta * std::sqrt(1.0 - position * position)) / bessel_i0(beta);
-    const double angle = 2.0 * std::numbers::pi * kCutoffHz * offset_sec;
-    return window * (std::abs(angle) < 1.0e-9 ? 1.0 : std::sin(angle) / angle);
+    return detail::kaiser(position, beta) * detail::sinc(2.0 * kCutoffHz * offset_sec);
 }
 
 } // namespace

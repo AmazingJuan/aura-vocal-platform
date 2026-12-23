@@ -14,7 +14,19 @@ filterwarnings = ["error"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["aura_lab", "tests"]
+files = ["aura_lab", "aura_train", "tests"]
+
+# The training dependencies are not installed in CI, so they are never analysed.
+[[tool.mypy.overrides]]
+module = ["torch.*", "scipy.*", "soundfile.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = ["aura_train.*", "test_training"]
+disallow_subclassing_any = false
+disallow_untyped_decorators = false
+warn_return_any = false
 
 [tool.ruff]
 line-length = 100

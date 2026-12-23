@@ -59,13 +59,13 @@ TEST(SeqLockStress, TenMillionWritesAreNeverSeenTornOrOutOfOrder) {
             Payload cached;
             const auto poll = [&] {
                 const uint32_t previous = cached.values[0];
-                local.fresh += lock.try_load(cached) ? 1 : 0;
+                local.fresh += lock.try_load(cached) ? 1U : 0U;
                 // Checked after failed loads too: those must leave the cached value intact.
                 const uint32_t first = cached.values[0];
                 local.torn +=
-                    std::ranges::all_of(cached.values, [&](uint32_t v) { return v == first; }) ? 0
-                                                                                               : 1;
-                local.backwards += first < previous ? 1 : 0;
+                    std::ranges::all_of(cached.values, [&](uint32_t v) { return v == first; }) ? 0U
+                                                                                               : 1U;
+                local.backwards += first < previous ? 1U : 0U;
                 local.last = first;
             };
             while (!done.load(std::memory_order_acquire)) {

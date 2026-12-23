@@ -45,8 +45,8 @@ TEST_P(SubBlockFramerRates, HopGridIsExactForAnyHostBlocking) {
                 const std::size_t begin = hop_index * rate / SubBlockFramer::kHopsPerSecond;
                 const std::size_t end = (hop_index + 1) * rate / SubBlockFramer::kHopsPerSecond;
                 grid_errors += start != static_cast<int64_t>(begin) ? 1 : 0;
-                grid_errors += hop.size() != end - begin ? 1 : 0;
-                grid_errors += hop.size() > framer.max_hop_samples() ? 1 : 0;
+                grid_errors += hop.size() != end - begin ? 1U : 0U;
+                grid_errors += hop.size() > framer.max_hop_samples() ? 1U : 0U;
                 std::copy(hop.begin(), hop.end(),
                           collected.begin() + static_cast<std::ptrdiff_t>(collected_count));
                 collected_count += hop.size();

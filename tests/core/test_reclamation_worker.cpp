@@ -154,7 +154,7 @@ TEST(ReclamationWorkerStress, AudioThreadNeverAllocatesOrFrees) {
             for (uint64_t i = 0; i < kCallbacks; ++i) {
                 const Snapshot* const snapshot = handle.acquire();
                 const uint64_t revision = snapshot->revision();
-                corrupt += snapshot->intact() ? 0 : 1;
+                corrupt += snapshot->intact() ? 0U : 1U;
                 backwards += revision < last_revision ? 1 : 0;
                 adopted += revision != last_revision ? 1 : 0;
                 last_revision = revision;

@@ -8,30 +8,32 @@
 DAW hosts deliver arbitrary block sizes $B \in [1, 4096]$ (including dynamic mid-playback changes in FL Studio and Logic Pro) at sample rates $f_s \in \{44.1, 48, 88.2, 96, 176.4, 192\}\text{ kHz}$.
 - **Internal Micro-Hop Framing**: The real-time engine decouples host `processBlock()` size from DSP analysis cadence via a pre-allocated power-of-two SIMD ring buffer advancing at fixed physical time hops $\Delta t_{\text{hop}} = 0.5\text{ ms}$ ($24\text{ samples}$ @ $48\text{ kHz}$, $48\text{ samples}$ @ $96\text{ kHz}$).
 - **Dual-Path Sample Rate Strategy**:
-  - **Analysis Sidechain**: Polyphase half-band IIR/FIR linear-phase decimation to $f_{s,\text{ana}} = 16\text{ kHz}$ (`< 0.35 ms` group delay), because vocal $F_0$ ($40\text{--}2100\text{ Hz}$) and primary voicing harmonics ($< 7.5\text{ kHz}$) are completely observable at $16\text{ kHz}$, cutting correlation and CNN FLOPs by $3\times\text{--}12\times$ at $48\text{--}192\text{ kHz}$.
+  - **Analysis Sidechain** (`ADR-007`): Linear-phase polyphase FIR decimation to $f_{s,\text{ana}} = 16\text{ kHz}$ (`0.345 ms` group delay, budget `< 0.35 ms`). The clean band is $0\text{--}5.3\text{ kHz}$: flat within `0.1 dB`, with everything that would fold into it ($\ge 10.7\text{ kHz}$) rejected by $\ge 60\text{ dB}$. It covers vocal $F_0$ ($40\text{--}2100\text{ Hz}$) and the $F_1\text{--}F_4$ formants, cutting correlation and CNN FLOPs by $3\times\text{--}12\times$ at $48\text{--}192\text{ kHz}$. The $5.3\text{--}8\text{ kHz}$ range is attenuated and may hold aliases; analysis features must not depend on it.
   - **Audio Synthesis Signal Path**: Runs **100% natively at the full host sample rate $f_s$** ($44.1\text{--}192\text{ kHz}$). We never downsample and upsample the primary vocal signal; ultrasonic harmonics and $10\text{--}40\text{ kHz}$ condenser microphone air remain untouched.
 
 ---
 
 ### 1.2 Engine A (Real-Time) DSP Pipeline
 
-#### A. Breaking the 2-Period Latency Barrier: Predictive AR-Extended NSDF + ZFF Glottal Epoch Tracking
+#### A. Breaking the 2-Period Latency Barrier: NSDF + ZFF Glottal Epoch Tracking (`ADR-008`)
 Standard YIN/NSDF requires $2 T_0$ of causal samples ($25\text{ ms}$ at $80\text{ Hz}$) before emitting an unbiased pitch estimate. In **Live Stage Mode (`2.8 ms` total latency)**, we beat this naive delay using three coupled mechanisms:
 1. **Zero-Frequency Filtering (ZFF) Glottal Closure Instant (GCI) Detector**:
-   Passes the differentiated speech signal $s[n] = x[n] - x[n-1]$ through a cascade of two leaky zero-frequency resonators ($y_k[n] = 2 r_z y_k[n-1] - r_z^2 y_k[n-2] + y_{k-1}[n]$, $r_z = 0.992$ @ $16\text{ kHz}$) minus a causal local running-mean trend over the prior pitch period estimate $\hat{T}_{0,k-1}$. Negative-to-positive zero crossings of the trend-removed signal pinpoint physical **glottal closure epochs $t_m$** within $\pm 1.5\text{ samples}$ ($< 0.1\text{ ms}$) immediately as each vocal-fold snap arrives!
-2. **Burg AR(10) Short-Horizon Forward Linear Prediction**:
-   Over the most recent causal window ($8\text{ ms}$ history + $2.0\text{ ms}$ lookahead), a Lattice-Burg $p=10$ autoregressive predictor extrapolates $3.5\text{ ms}$ of synthetic forward samples *solely for the NSDF correlation numerator/denominator*, stabilizing low-male $75\text{--}120\text{ Hz}$ lag peaks without waiting an extra $15\text{ ms}$ in the audio delay line.
+   Passes the differentiated speech signal $s[n] = x[n] - x[n-1]$ through a cascade of two leaky zero-frequency resonators ($y_k[n] = 2 r_z y_k[n-1] - r_z^2 y_k[n-2] + y_{k-1}[n]$, $r_z = 0.992$ @ $16\text{ kHz}$) minus a causal local running-mean trend over the prior pitch period estimate $\hat{T}_{0,k-1}$. Negative-to-positive zero crossings of the trend-removed signal yield one coarse instant per period. The **glottal closure epoch $t_m$** is the AR(10) residual pulse next to it, within $\pm 1.5\text{ samples}$ ($< 0.1\text{ ms}$) for $F_0 \le 280\text{ Hz}$.
+2. **Burg AR(10) Inverse Filter**:
+   Every $5\text{ ms}$ a Lattice-Burg $p=10$ autoregressive model is fitted to the last $10\text{--}25\text{ ms}$. Its prediction residual removes the vocal tract and exposes each closure as an isolated pulse. The NSDF itself correlates measured samples only, over one period of the profile's pitch floor.
 3. **Subsample Parabolic + Instantaneous Phase Lock**:
    Peak lag $\hat{\tau}$ of the NSDF is refined via 3-point parabolic interpolation, then phase-locked to the inter-epoch interval $\Delta t_m = t_m - t_{m-1}$, achieving `< 2.5 cent` tracking accuracy on sustained vowels.
 
-#### B. Vocal Fry (`M0`) & Subharmonic Bifurcation Detector
+#### B. Vocal Fry (`M0`) & Subharmonic Bifurcation Detector (`ADR-009`)
 For consecutive glottal epochs $\{t_{m-3}, t_{m-2}, t_{m-1}, t_m\}$ with peak excitation amplitudes $\{a_{m-3}, a_{m-2}, a_{m-1}, a_m\}$, we compute the **Period-Doubling Index (PDI)**:
 $$\text{PDI}_m = \frac{|(t_m - t_{m-1}) - (t_{m-1} - t_{m-2})|}{t_m - t_{m-2}} + \lambda_a \frac{|a_m - a_{m-1}|}{a_m + a_{m-1}}$$
-When $\text{PDI}_m > \theta_{\text{fry}}$ or $F_0 < 62\text{ Hz}$ while upper spectral centroid $> 900\text{ Hz}$:
+The two intervals and amplitudes are read from the AR(10) residual within one NSDF period, because the NSDF reports both cycles as one period in fry. When the second pulse is at least $0.7$ times as strong as the first:
 - Phonation state transitions to `PhonationState::VocalFryM0`.
 - Instead of chasing the $-12\text{ st}$ subharmonic period, the target pitch quantizer locks to the modal $2 F_0$ harmonic continuation (or holds `ratio = 1.0` in Natural Mode), completely eliminating octave-drop glitches on intimate pop/R&B vocal onsets.
 
 #### C. Coupled Extended Kalman Filter (EKF) Carrier-Vibrato Decomposer
+The output is extrapolated by the age of the pitch measurement, and note changes are assigned to the carrier by a cumulative sum test (`ADR-009`).
+
 At each $0.5\text{ ms}$ hop, measured pitch in cents $z_k = 1200 \log_2(\hat{F}_{0,k} / 440)$ updates a 5-state EKF:
 $$\mathbf{x}_k = \begin{bmatrix} c_k & \dot{c}_k & v_k & v_{\perp,k} & \omega_{v,k} \end{bmatrix}^\top$$
 where $c_k$ is the **Note Carrier Center** (cents), $\dot{c}_k$ is intentional portamento velocity (cents/s), $(v_k, v_{\perp,k})$ is the quadrature vibrato oscillator state, and $\omega_{v,k} \in [2\pi \cdot 4.0, 2\pi \cdot 8.2]\text{ rad/s}$ is the adaptive vibrato angular frequency:
@@ -42,7 +44,12 @@ $$z_k = c_k + v_k + \eta_k, \qquad \text{Var}(\eta_k) = \sigma_0^2 / \max(\text{
   - Setting $\tau_{\text{retune}} = 2\text{ ms}$ and $\beta_{\text{vib}} = 1.0$ snaps the note center to exact equal/custom temperament in $2\text{ ms}$ while preserving **100% of natural vibrato depth and phase** with zero lookahead!
   - Setting $\tau_{\text{retune}} = 0\text{ ms}$ and $\beta_{\text{vib}} = 0.0$ yields instant iconic hard-tuning.
 
+The shift that is applied, the hysteresis of $q$, and the meaning of the retune parameters are defined in `ADR-013`, as amended by `ADR-015`. The implementation is `RetuneLaw` in `aura/synthesis/retune_law.hpp`.
+
 #### D. Glottal Source-Filter LP-PSOLA + Sub-Band Formant Warping
+The band above the crossover is never transposed, and THD+N is measured below it (`ADR-011`).
+Pitch marks, the tract model, the formant refit and the low-confidence fallback are detailed in `ADR-012`. The implementation is `GlottalPsola` in `aura/synthesis/glottal_psola.hpp`.
+
 1. **Pitch-Adaptive Weighted Linear Prediction (WLP) Inverse Filtering**:
    To avoid LPC locking onto soprano harmonics, autocorrelation lags are weighted by an attenuated short-time pitch-lag comb window before Levinson-Durbin recursion of order $P = \text{clamp}(\lfloor f_s / 1000 \rfloor + 4, 14, 48)$ (operating on the $< 12\text{ kHz}$ vocal-tract band via a complementary linear-phase Linkwitz-Riley / FIR crossover at $11\text{ kHz}$, keeping $> 11\text{ kHz}$ air phase-coherent!).
    Inverse filtering $e[n] = x_{\text{low}}[n] + \sum_{i=1}^P a_i x_{\text{low}}[n-i]$ produces the flattened **glottal excitation residual $e[n]$**.

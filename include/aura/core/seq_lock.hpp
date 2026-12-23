@@ -32,7 +32,7 @@ template <typename T> class SeqLock {
 
     void store(const T& value) noexcept AURA_RT_SAFE {
         Words words{};
-        std::memcpy(words.data(), &value, sizeof(T));
+        std::memcpy(words.data(), static_cast<const void*>(&value), sizeof(T));
         const uint64_t sequence = sequence_.load(std::memory_order_relaxed);
         sequence_.store(sequence + 1, std::memory_order_relaxed); // Odd: write in progress
         for (std::size_t i = 0; i < kNumWords; ++i) {
@@ -54,7 +54,7 @@ template <typename T> class SeqLock {
                 words[i] = payload_[i].load(std::memory_order_acquire);
             }
             if (sequence_.load(std::memory_order_relaxed) == before) {
-                std::memcpy(&cached, words.data(), sizeof(T));
+                std::memcpy(static_cast<void*>(&cached), words.data(), sizeof(T));
                 return true;
             }
         }

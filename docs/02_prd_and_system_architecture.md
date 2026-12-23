@@ -55,7 +55,7 @@ No architecture decision is accepted unless it satisfies these hard quantitative
 | **Worst-Case Callback P99.99 Jitter** | **$\le 35\%$** of buffer duration ($< 460\text{ }\mu\text{s}$ @ 64 samples / 48 kHz) | **$\le 45\%$** of buffer duration | **$\le 30\%$** of buffer duration during playback | 24-hour stress test under OS thread contention |
 | **Memory Footprint** | **$\le 18\text{ MB}$** base + **$\le 4\text{ MB}$** per additional instance | **$\le 28\text{ MB}$** base + **$\le 6\text{ MB}$** per instance | **$\le 45\text{ MB}$** shared weights + **$\le 8\text{ MB}$** per minute of mono 48k ARA audio | Heap profiler (`heaptrack` / Instruments) |
 | **0-Shift Null Transparency** | **$\le -110\text{ dBFS}$** difference residual (all dry when unshifted) | **$\le -120\text{ dBFS}$** | **$\le -130\text{ dBFS}$** on unedited notes | Phase-inverted null test @ 24-bit / 96 kHz |
-| **THD+N on Pure Harmonic Shift** | **$\le -72\text{ dB}$** ($\pm 2\text{ st}$ glottal pulse train) | **$\le -80\text{ dB}$** | **$\le -92\text{ dB}$** | Swept synthetic LF-glottal vowel testbench |
+| **THD+N on Pure Harmonic Shift** (Engine A: processed band only, `ADR-011`) | **$\le -72\text{ dB}$** ($\pm 2\text{ st}$ glottal pulse train) | **$\le -80\text{ dB}$** | **$\le -92\text{ dB}$** | Swept synthetic LF-glottal vowel testbench |
 | **Sample Rate Support** | $44.1, 48, 88.2, 96, 176.4, 192\text{ kHz}$ | $44.1\text{--}192\text{ kHz}$ | $44.1\text{--}192\text{ kHz}$ | Automated sample-rate matrix suite |
 | **Host Buffer Size Support** | **$16$ to $4096$ samples** (including non-power-of-two odd block sizes, e.g., FL Studio variable buffers: 1, 13, 47, 119 samples) | **$16$ to $4096$ samples** (arbitrary variable size) | Arbitrary host playback block size | Randomized variable-block fuzz test (`1..4096`) |
 
@@ -67,8 +67,8 @@ No architecture decision is accepted unless it satisfies these hard quantitative
 - **Decision**: **C++20** as mandatory baseline across Clang 17+ (macOS Xcode 15/16), MSVC 19.38+ (VS 2022), and GCC 13+ (Linux), selectively adopting portable C++23 features (`std::expected` or zero-overhead polyfill, `mdspan` view semantics).
 - **Justification**: `std::span`, `constexpr` math tables, C++20 `concepts` (enforcing compile-time `SampleType` and `SimdRegister` constraints without virtual dispatch overhead in inner DSP loops), and `<atomic>` wait/notify (strictly on non-RT worker threads) provide clean zero-cost modularity while preserving 100% ABI stability across macOS 12+ and Windows 10/11 commercial DAW hosts. Full C++23 standard library mandates risk breaking older macOS deployment targets (`MACOSX_DEPLOYMENT_TARGET=11.0/12.0`).
 
-### 3.2 Plugin & UI Framework: **JUCE 8 (Commercial License) + `clap-juce-extensions`**
-- **Decision**: Adopt **JUCE 8** strictly for **plugin wrapper layers (VST3, AU, AAX, ARA2), cross-platform windowing, hardware-accelerated 2D canvas rendering (Direct2D / Metal / CoreGraphics), and parameter tree serialization**, while maintaining **zero JUCE dependency inside `aura_dsp_core`**.
+### 3.2 Plugin & UI Framework: **JUCE 9 (proprietary licence, `ADR-014`) + `clap-juce-extensions`**
+- **Decision**: Adopt **JUCE 9** strictly for **plugin wrapper layers (VST3, AU, AAX, ARA2), cross-platform windowing, hardware-accelerated 2D canvas rendering (Direct2D / Metal / CoreGraphics), and parameter tree serialization**, while maintaining **zero JUCE dependency inside `aura_dsp_core`**.
 - **Justification**:
   - Native battle-tested **ARA2 SDK integration** (`juce::ARAProcessor`, `juce::ARADocumentControllerSpecialisation`) saves 12+ engineer-months of fragile host-quirk workarounds across Logic, Studio One, Pro Tools, Reaper, and Cubase.
   - Decoupling `aura_dsp_core` into pure ISO C++20 ensures deterministic headless benchmarking, Python `nanobind` bindings for rapid ML/DSP research loops, and future embedded DSP hardware portability (e.g., touring vocal floor pedals / live mixing console DSP cards).
@@ -105,13 +105,13 @@ AURA divides strictly into five concentric rings with unidirectional dependency 
 2. **`aura::analysis`**: Causal and bidirectional pitch, GCI epoch, formant, vibrato, Fuzzy-STN, vocal-fry, and scale/key analyzers.
 3. **`aura::synthesis`**: Causal Glottal-LP-PSOLA engine (Engine A), Offline aQHM-RSF + WSOLA engine (Engine B), Formant Warper, and Multi-Voice Harmonizer.
 4. **`aura::model`**: Unified `VocalDocumentModel` & `ContinuousPitchTrajectory` bridging real-time stream snapshots and ARA2 timeline regions via immutable Copy-On-Write (CoW) RCU pointers.
-5. **`aura::host` & `aura::ui`**: Thin JUCE 8 adapter implementing VST3/AU/AAX/CLAP/ARA2 interfaces and the 60/120 FPS GPU-rendered Note & Spectrogram Canvas.
+5. **`aura::host` & `aura::ui`**: Thin JUCE 9 adapter implementing VST3/AU/AAX/CLAP/ARA2 interfaces and the 60/120 FPS GPU-rendered Note & Spectrogram Canvas.
 
 ### 4.2 Module Dependency Diagram (Deliverable 4)
 
 ```mermaid
 flowchart TD
-    subgraph UI_AND_HOST["Layer 5: Host Adapters and Presentation (JUCE 8)"]
+    subgraph UI_AND_HOST["Layer 5: Host Adapters and Presentation (JUCE 9)"]
         HOST_WRAP["aura_host_plugin — VST3, AU, AAX, CLAP, Standalone"]
         ARA_CTRL["aura_ara_controller — ARA2 DocumentController and PlaybackRenderer"]
         UI_VIEW["aura_ui_editor — Direct2D and Metal Note Graph Canvas"]

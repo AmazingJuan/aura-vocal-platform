@@ -12,9 +12,9 @@ The codebase is partitioned into 5 concentric layers. **Dependencies may only po
 | :---: | :--- | :--- | :--- | :--- |
 | **L1** | `aura::core` | `include/aura/core/` | C++20 STL headers (`<span>`, `<array>`, `<atomic>`, `<cstdint>`, `<cmath>`, `<type_traits>`), Google Highway SIMD, PFFFT | JUCE, ONNX Runtime, OS GUI/Audio APIs, `<iostream>`, `<fstream>`, `<mutex>` in RT headers |
 | **L2** | `aura::analysis` | `include/aura/analysis/` | `aura::core`, `RTNeural` (RT module), `ONNX Runtime` (strictly isolated inside `offline/` internal `.cpp` files) | `aura::synthesis`, `aura::model`, JUCE |
-| **L3** | `aura::synthesis` | `include/aura/synthesis/` | `aura::core`, `aura::analysis` (POD data structs only) | `aura::model` (except read-only `ScaleMask` / LUT views), JUCE |
+| **L3** | `aura::synthesis` | `include/aura/synthesis/` | `aura::core`, `aura::analysis` (POD data structs only, except `RealTimeVocalEngine`, `ADR-013`) | `aura::model` (except read-only `ScaleMask` / LUT views), JUCE |
 | **L4** | `aura::model` | `include/aura/model/` | `aura::core`, `aura::analysis` (POD structs), standard allocator types on UI/worker threads | JUCE, OS Windowing APIs |
-| **L5** | `aura::host`, `aura::ui` | `plugins/` | Layers L1–L4, JUCE 8, `clap-juce-extensions`, ARA2 SDK | Direct mutation of internal DSP state bypassing `SeqLock` / RCU handles |
+| **L5** | `aura::host`, `aura::ui` | `plugins/` | Layers L1–L4, JUCE 9, `clap-juce-extensions`, ARA2 SDK | Direct mutation of internal DSP state bypassing `SeqLock` / RCU handles |
 
 ### File & Directory Layout Rules
 - **Public Interfaces**: `include/aura/<layer>/<module_name>.hpp` — minimal `#include` footprint, forward declarations preferred, zero implementation bloat unless `constexpr` / template / critical force-inlined SIMD math.
