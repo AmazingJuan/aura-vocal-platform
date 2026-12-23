@@ -1,6 +1,6 @@
 # Contributing & Engineering Standards — Project AURA
 
-Project AURA is a commercial-grade real-time and offline vocal processing platform. Every pull request must uphold the architectural contracts defined in `docs/01` through `docs/06`.
+Project AURA is a real-time vocal tuning engine. Every pull request must uphold the architectural contracts defined in `docs/01` through `docs/06`.
 
 ## Branching & Workflow
 - `main`: Always release-grade, passing all multi-OS builds, unit tests, and sanitizer gates.

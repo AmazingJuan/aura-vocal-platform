@@ -1,6 +1,6 @@
 # CLAUDE.md — Project AURA Engineering Constitution
 
-You are operating inside **Project AURA** (`AmazingJuan/aura-vocal-platform`), a commercial-grade dual-engine C++20/SIMD + Hybrid ML vocal processing platform engineered to outperform Antares Auto-Tune Pro, Waves MetaTune, Celemony Melodyne 5, and Synchro Arts RePitch 2.
+You are operating inside **Project AURA** (`AmazingJuan/aura-vocal-platform`), a real-time vocal tuning engine in C++20/SIMD with small neural networks, plus the design of an offline engine.
 
 ## Mandatory Pre-Flight Reading
 Before designing or writing code for any task, read the authoritative specifications relevant to your ticket:
