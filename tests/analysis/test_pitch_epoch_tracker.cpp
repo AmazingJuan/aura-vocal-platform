@@ -255,8 +255,8 @@ TEST_P(PitchEpochTrackerRates, AccuracyHoldsAndHostBlockingIsInvisible) {
                 differences += frame.pitch.f0_hz != expected.pitch.f0_hz ||
                                        frame.pitch.confidence != expected.pitch.confidence ||
                                        frame.epoch_time_sec != expected.epoch_time_sec
-                                   ? 1
-                                   : 0;
+                                   ? 1U
+                                   : 0U;
             });
         });
         EXPECT_EQ(index, reference.size());

@@ -114,7 +114,7 @@ TEST(SpscRingBufferStress, TenMillionFramesArriveInOrderAndUntorn) {
         for (std::size_t i = 0; i < count; ++i, ++expected) {
             const auto& words = batch[i].words;
             corrupt +=
-                std::ranges::all_of(words, [&](uint64_t w) { return w == expected; }) ? 0 : 1;
+                std::ranges::all_of(words, [&](uint64_t w) { return w == expected; }) ? 0U : 1U;
         }
     }
     producer.join();

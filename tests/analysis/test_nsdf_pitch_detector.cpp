@@ -87,7 +87,7 @@ TEST(NsdfPitchDetector, SilenceAndNoiseAreUnvoiced) {
     std::size_t hops = 0;
     for (std::size_t first = 0; first + kHop <= noise.size(); first += kHop) {
         hops += 1;
-        voiced += detector.run(std::span(noise).subspan(first, kHop)).f0_hz > 0.0 ? 1 : 0;
+        voiced += detector.run(std::span(noise).subspan(first, kHop)).f0_hz > 0.0 ? 1U : 0U;
     }
     EXPECT_LT(static_cast<double>(voiced), 0.02 * static_cast<double>(hops));
 }

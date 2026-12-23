@@ -152,7 +152,7 @@ TEST_P(SidechainDecimatorRates, OutputIsBitIdenticalForAnyHostBlocking) {
         aura::test::feed_in_random_blocks(signal, seed, [&](std::span<const float> block) {
             const aura::test::ScopedRtAllocationTrap trap;
             const std::size_t count = decimator.process(block, std::span(output).subspan(written));
-            bound_violations += count > decimator.max_output_frames(block.size()) ? 1 : 0;
+            bound_violations += count > decimator.max_output_frames(block.size()) ? 1U : 0U;
             written += count;
         });
         output.resize(written);
